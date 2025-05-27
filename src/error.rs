@@ -122,21 +122,6 @@ impl DiagList {
     }
 }
 
-#[derive(Debug)]
-pub struct RuntimeError {
-    pub message: String,
-    pub position: Option<Position>,
-}
-
-impl RuntimeError {
-    pub fn show(&self, source: &str) -> String {
-        match &self.position {
-            Some(pos) => show_diagnostic("Runtime error", &self.message, pos, source, Color::Red),
-            None => format!("Runtime error: {}", self.message),
-        }
-    }
-}
-
 fn show_diagnostic(error_type: &str, message: &str, position: &Position, source: &str, color: Color) -> String {
     let lines: Vec<&str> = source.lines().collect();
     let line_idx = position.line.saturating_sub(1);

@@ -7,7 +7,13 @@ pub fn parse(tokens: Vec<Token>, diag: &mut DiagList) -> Program {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Line {
+pub struct Line {
+    pub line_type: LineType,
+    pub position: Position,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum LineType {
     Noop,
     Break,
     Continue,
@@ -68,7 +74,7 @@ impl<'a> Parser<'a> {
         if !self.panicking {
             println!("PANICKING PANICKING!!!!!!!!!!!");
             self.diag.error(message, position);
-            self.panicking = true;
+            self.panic_sync();
         }
     }
     
@@ -209,9 +215,8 @@ impl<'a> Parser<'a> {
                 name
             }
             _ => {
-                self.panic("Expected variable name", Some(self.current_position()));
+                self.diag.error("Expected variable name", Some(self.current_position()));
                 // self.panic_sync();
-                self.next();
                 "undefined".to_string() // return placeholder
             }
         }
@@ -277,59 +282,63 @@ impl<'a> Parser<'a> {
 
     // identifies the type of statement based on first token
     fn line(&mut self) -> Line {
-        let Some(token) = self.current() else {
-            return Line::Noop;
-        };
-
-        match token {
-            TokenType::Kw(Kw::Set) => self.assign(),
-            TokenType::Kw(Kw::If) => self.if_statement(),
-            TokenType::Kw(Kw::For) => self.for_statement(),
-            TokenType::Kw(Kw::While) => self.while_statement(),
-            TokenType::Kw(Kw::Function) => self.function_def(),
-            TokenType::Kw(Kw::Return) => self.return_statement(),
-            TokenType::Kw(Kw::Break) => { self.next(); Line::Break }
-            TokenType::Kw(Kw::Continue) => { self.next(); Line::Continue }
-            TokenType::Literal(Literal::Var(_)) => Line::Call(self.expression()),
-            _ => { self.panic(&format!("Unexpected token: {}", token.display()), Some(self.current_position())); self.next(); self.panic_sync(); Line::Noop },
+        let pos = self.current_position();
+        let mut line_type = LineType::Noop;
+        if let Some(token) = self.current() {
+            line_type = match token {
+                TokenType::Kw(Kw::Set) => self.assign(),
+                TokenType::Kw(Kw::If) => self.if_statement(),
+                TokenType::Kw(Kw::For) => self.for_statement(),
+                TokenType::Kw(Kw::While) => self.while_statement(),
+                TokenType::Kw(Kw::Function) => self.function_def(),
+                TokenType::Kw(Kw::Return) => self.return_statement(),
+                TokenType::Kw(Kw::Break) => { self.next(); LineType::Break }
+                TokenType::Kw(Kw::Continue) => { self.next(); LineType::Continue }
+                TokenType::Literal(Literal::Var(_)) => LineType::Call(self.expression()),
+                _ => {
+                    let token = token.clone();
+                    self.next(); 
+                    self.panic(&format!("Unexpected token: {}", token.display()), Some(self.current_position()));
+                    LineType::Noop
+                },
+            }
         }
+        
+        Line { line_type, position: pos }
     }
 
-    fn for_statement(&mut self) -> Line {
+    fn for_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::For));
         let var = self.variable();
 
         if !self.consume_if(TokenType::Kw(Kw::In)) {
             self.panic("Expected 'in' after for variable", Some(self.current_position()));
-            self.panic_sync();
-            return Line::Noop;
+            return LineType::Noop;
         }
 
         let iterable = self.expression();
         let body = self.curly_block();
-        Line::For { var, iterable, body }
+        LineType::For { var, iterable, body }
     }
 
-    fn function_def(&mut self) -> Line {
+    fn function_def(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Function));
         let name = self.variable();
 
         if !self.consume_if(TokenType::Delim(Delim::LeftParen)) {
             self.panic("Expected '(' after function name", Some(self.current_position()));
-            self.panic_sync();
-            return Line::Noop; // whjatever
+            return LineType::Noop; // whjatever
         }
 
         let params = self.parameter_list();
 
         if !self.consume_if(TokenType::Delim(Delim::RightParen)) {
             self.panic("Expected ')' after parameters", Some(self.current_position()));
-            self.panic_sync();
-            return Line::Noop;
+            return LineType::Noop;
         }
 
         let body = self.curly_block();
-        Line::FunctionDef { name, params, body }
+        LineType::FunctionDef { name, params, body }
     }
 
     // todo
@@ -353,7 +362,7 @@ impl<'a> Parser<'a> {
         params
     }
     
-    fn return_statement(&mut self) -> Line {
+    fn return_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Return));
         
         let value = if matches!(self.current(),
@@ -370,10 +379,10 @@ impl<'a> Parser<'a> {
             self.expression()
         };
         
-        Line::Return { value }
+        LineType::Return { value }
     }
 
-    fn while_statement(&mut self) -> Line {
+    fn while_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::While));
         
         let condition = if self.current() == Some(&TokenType::Delim(Delim::LeftCurly)) {
@@ -387,10 +396,10 @@ impl<'a> Parser<'a> {
         };
 
         let body = self.curly_block();
-        Line::While { condition, body }
+        LineType::While { condition, body }
     }
 
-    fn if_statement(&mut self) -> Line {
+    fn if_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::If));
         
         let condition = if self.current() == Some(&TokenType::Delim(Delim::LeftCurly)) {
@@ -411,22 +420,21 @@ impl<'a> Parser<'a> {
             None
         };
         
-        Line::If { condition, then_block, else_block }
+        LineType::If { condition, then_block, else_block }
     }
 
     // assigns the value to the variable
-    fn assign(&mut self) -> Line {
+    fn assign(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Set));
         let name = self.variable();
     
         if !self.consume_if(TokenType::Assign(Assign::To)) {
             self.panic("Expected '=' after variable name", Some(self.current_position()));
-            self.panic_sync();
-            return Line::Noop;
+            return LineType::Noop;
         }
     
         let value = self.expression();
-        Line::Assign { name, value }
+        LineType::Assign { name, value }
     }
 
     // precedence (low to high): OR -> AND -> Unary -> EQs -> Additive -> Multiplicative -> Atomic

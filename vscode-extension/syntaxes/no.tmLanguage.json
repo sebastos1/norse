@@ -1,0 +1,88 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "No",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#booleans"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "booleans": {
+      "patterns": [
+        {
+          "match": "\\b(true|sant|sann|false|falsk|usann)\\b",
+          "name": "constant.language.boolean.no"
+        }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        {
+          "match": "//.*$",
+          "name": "comment.line.double-slash.no"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "\\b(sett|hvis|ellers|mens|for|i|hver|funksjon|returner|bryt|fortsett)\\b",
+          "name": "keyword.control.no"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "\\b\\d+\\b",
+          "name": "constant.numeric.no"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "match": "(=|til|\\+\\+|--|\\+=|-=)",
+          "name": "keyword.operator.assignment.no"
+        },
+        {
+          "match": "(==|lik|!=|=!|>|større|over|<|mindre|under|<=|=<|>=|=>)",
+          "name": "keyword.operator.comparison.no"
+        },
+        {
+          "match": "(er|enn)",
+          "name": "keyword.operator.logical.no"
+        },
+        {
+          "match": "(\\+|pluss|-|minus|\\*|ganger|/|delt|%|mod|modulus|&&|og|\\|\\||eller|!|ikke)",
+          "name": "keyword.operator.arithmetic.no"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.no"
+        }
+      ]
+    }
+  },
+  "scopeName": "source.no"
+}

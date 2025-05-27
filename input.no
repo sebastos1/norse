@@ -1,0 +1,225 @@
+sett x til 2
+
+hvis x er større enn eller lik y og mindre enn 3 {}
+
+// Missing function name
+funksjon () {
+    returner 5
+}
+
+// Missing variable name in assignment
+sett = 5
+
+// Missing assignment value
+sett x til
+
+// Missing iterable in for loop
+for x i {
+    print(x)
+}
+
+
+
+// Missing loop variable
+for i [1, 2, 3] {
+    print(i)
+}
+
+
+
+// Missing opening brace
+hvis true
+    print("no brace")
+
+// Missing closing brace
+hvis true {
+    print("unclosed")
+
+// Missing right operand
+sett x til 5 +
+sett y til true &&
+sett z til 10 <
+
+// Incomplete array
+sett arr til [1, 2, 3
+sett arr2 til [1, 2,
+
+// Incomplete map
+sett map til {key: value
+sett map2 til {"a": 1,
+sett map3 til {key:}
+sett map4 til {: value}
+
+// Missing expression in parentheses
+sett x til ()
+sett y til (5 +
+
+// Missing index
+sett val til arr[]
+sett val2 til map[  ]
+
+// Missing closing paren in function params
+funksjon test(a, b {
+    returner a + b
+}
+
+// Missing opening paren for params
+funksjon test2 a, b) {
+    returner a + b
+}
+
+// Missing closing paren in function call
+test(1, 2
+print("hello"
+
+// Missing comma between params
+funksjon test3(a b c) {
+    returner a
+}
+
+// Missing comma between args
+test(1 2 3)
+print("a" "b")
+
+// Nested unclosed structures
+sett nested til [[1, 2], [3, 4
+sett nested_map til {a: {b: 1}, c: {d:
+sett call til test(other(1, 2)
+
+// Invalid chained indexing
+sett val til arr[1][2
+sett val2 til map["key"][invalid
+
+// Mixed delimiters
+sett bad_arr til [1, 2}
+sett bad_map til {a: 1]
+sett bad_paren til (1, 2]
+// Missing operators between values
+sett x til a b c
+sett y til 5 6 7
+
+// Return with incomplete expression
+funksjon bad_return() {
+    returner +
+    returner 5 +
+}
+
+// Multiple errors in sequence
+sett = ; hvis { print(x
+
+// Complex nested errors
+hvis true {
+    for x i {
+        mens condition {
+            test(unclosed
+
+// Empty function call parentheses but missing function name
+()
+
+// Missing colon in map
+sett map til {key value}
+
+// Missing right square bracket in indexing
+sett x til arr[0
+sett y til matrix[i][j
+
+// Incomplete ternary-like expressions (if your language has them)
+sett x til if true then
+
+// Missing block after control structures
+hvis true
+mens false
+for i i [1,2,3]
+
+// Invalid assignment targets
+5 = x
+"string" = value
+[1,2,3] = arr
+
+// Function calls without proper structure
+test.
+.method()
+test..double_dot()
+
+// Missing semicolons causing ambiguous parsing
+sett x til 5 sett y til 10
+print("hello") print("world")
+
+// Incomplete string operations
+sett s til "hello" +
+sett s2 til + "world"
+
+// Mixed expression types without operators
+sett mixed til 5 "string" true
+
+// Invalid break/continue usage
+bryt 5
+fortsett "invalid"
+
+// Incomplete logical expressions
+sett logic til true &&
+sett logic2 til || false
+sett logic3 til !
+
+// Missing function body
+funksjon empty_func()
+
+// Invalid variable names in assignments (parser level)
+sett 123invalid til 5
+sett "string_name" til 10
+
+// Incomplete array/map access chains
+sett x til arr[0].
+sett y til map["key"].
+
+// Missing expressions in complex statements
+hvis && {
+    print("bad condition")
+}
+
+mens || {
+    print("bad while")
+}
+
+// Incomplete mathematical expressions
+sett math til (5 + 3) * 
+sett math2 til / (2 + 2)
+sett math3 til 10 % 
+
+
+// Function definitions with incomplete parameter lists
+funksjon bad_params(a,) {
+    returner a
+}
+
+funksjon bad_params2(,b) {
+    returner b
+}
+
+// Invalid nesting
+{{{
+[[[
+(((
+
+// Missing return value in some contexts
+funksjon should_return() {
+    returner
+}
+
+// Incomplete comparisons
+hvis x > {
+    print("incomplete")
+}
+
+hvis x < 5 {
+    print("missing left")
+}
+
+// Invalid array/map literals
+sett arr til [,,,]
+sett map til {,,,}
+
+
+sett x til 2
+
+print(x)

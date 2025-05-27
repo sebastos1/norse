@@ -1,0 +1,35 @@
+{
+  "name": "no-lang",
+  "displayName": "no-lang",
+  "description": "syntax highlighting for no lang",
+  "version": "0.0.1",
+  "publisher": "sebastos1",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "no",
+        "aliases": [
+          "nolang",
+          "no"
+        ],
+        "extensions": [
+          ".no"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "no",
+        "scopeName": "source.no",
+        "path": "./syntaxes/no.tmLanguage.json"
+      }
+    ]
+  }
+}

@@ -9,31 +9,52 @@ pub fn run(diag: &mut DiagList, program: Program) {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Value {
+enum Value {
     Null,
     Bool(bool),
-    Number(i32),
+    Integer(i32),
+    Float(f64),
     String(String),
     Array(Vec<Value>),
     Map(HashMap<String, Value>),
 }
 
+impl Value {
+    fn as_number(&self) -> Option<f64> {
+        match self {
+            Value::Integer(n) => Some(*n as f64),
+            Value::Float(n) => Some(*n),
+            _ => None,
+        }
+    }
+    
+    fn promote_numbers(left: &Value, right: &Value) -> Option<(f64, f64, bool)> {
+        // Returns (left_f64, right_f64, should_result_be_int)
+        match (left, right) {
+            (Value::Integer(_), Value::Integer(_)) => {
+                Some((left.as_number()?, right.as_number()?, true))
+            }
+            _ => Some((left.as_number()?, right.as_number()?, false)),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
-pub enum ControlFlow {
+enum ControlFlow {
     None,
     Break,
     Continue,
     Return(Value),
 }
 
-pub struct Interpreter<'a> {
+struct Interpreter<'a> {
     variables: HashMap<String, Value>,
     functions: HashMap<String, (Vec<String>, Block)>, // (params, body)
     diag: &'a mut DiagList,
 }
 
 impl<'a> Interpreter<'a> {
-    pub fn new(diag: &'a mut DiagList) -> Self {
+     fn new(diag: &'a mut DiagList) -> Self {
         Interpreter {
             variables: HashMap::new(),
             functions: HashMap::new(),
@@ -41,7 +62,7 @@ impl<'a> Interpreter<'a> {
         }
     }
 
-    pub fn run(&mut self, program: Program) {
+    fn run(&mut self, program: Program) {
         for line in program.lines {
             match self.execute_line(line) {
                 ControlFlow::Return(_) => break,  // top-level return exits
@@ -53,10 +74,66 @@ impl<'a> Interpreter<'a> {
         }
     }
 
+    fn load_module(&mut self, module_name: &str) -> Result<Program, String> {
+        let path = format!("{}.no", module_name);
+        let content = std::fs::read_to_string(&path)
+            .map_err(|e| format!("Could not read file '{}': {}", path, e))?;
+        
+        let mut diag = crate::error::DiagList::new();
+        let tokens = crate::tokenizer::tokenize(&content, &mut diag);
+        if diag.has_errors() {
+            return Err(format!("Tokenization errors in '{}': {}", path, diag.show(&content)));
+        }
+        
+        let processed = crate::preprocessor::preprocess(tokens, &mut diag);
+        if diag.has_errors() {
+            return Err(format!("Preprocessing errors in '{}': {}", path, diag.show(&content)));
+        }
+        
+        let program = crate::parser::parse(processed, &mut diag);
+        if diag.has_errors() {
+            return Err(format!("Parse errors in '{}': {}", path, diag.show(&content)));
+        }
+        
+        Ok(program)
+    }
+    
+    fn import_function(&mut self, module_program: &Program, function_name: &str, import_name: &str) -> bool {
+        for line in &module_program.lines {
+            if let LineType::FunctionDef { name, params, body } = &line.line_type {
+                if name == function_name {
+                    self.functions.insert(import_name.to_string(), (params.clone(), body.clone()));
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     fn execute_line(&mut self, line: Line) -> ControlFlow {
         // println!("🔹 Executing: {:?}", line);
         match line.line_type {
             LineType::Noop => ControlFlow::None,
+            LineType::Import { module, items } => {
+                match self.load_module(&module) {
+                    Ok(module_program) => {
+                        for item in items {
+                            let import_name = item.alias.as_ref().unwrap_or(&item.name);
+                            
+                            if self.import_function(&module_program, &item.name, import_name) {
+                                // Successfully imported function
+                            } else {
+                                let line_pos = line.position.clone();
+                                self.diag.error(&format!("Function '{}' not found in module '{}'", item.name, module), Some(line_pos));
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        self.diag.error(&format!("Failed to load module '{}': {}", module, err), Some(line.position));
+                    }
+                }
+                ControlFlow::None
+            }
             LineType::Assign { name, value } => {
                 let val = self.eval_expr(value);
                 self.variables.insert(name, val);
@@ -223,7 +300,8 @@ impl<'a> Interpreter<'a> {
                 };
                 Value::Bool(rust_bool)
             },
-            ExprType::Number(n) => Value::Number(n),
+            ExprType::Float(n) => Value::Float(n),
+            ExprType::Integer(n) => Value::Integer(n),
             ExprType::String(s) => Value::String(s),
             ExprType::Var(name) => {
                 self.variables.get(&name).cloned().unwrap_or_else(|| {
@@ -251,11 +329,25 @@ impl<'a> Interpreter<'a> {
                             .map(|arg| self.eval_expr(arg))
                             .collect();
                         
-                        let max = vals.into_iter()
-                            .filter_map(|v| match v { Value::Number(n) => Some(n), _ => None })
-                            .max()
-                            .unwrap_or(0);
-                        Value::Number(max)
+                        // Find max, promoting to float if any float values exist
+                        let has_float = vals.iter().any(|v| matches!(v, Value::Float(_)));
+                        
+                        if has_float {
+                            let max = vals.into_iter()
+                                .filter_map(|v| match v { 
+                                    Value::Integer(n) => Some(n as f64),
+                                    Value::Float(n) => Some(n), 
+                                    _ => None 
+                                })
+                                .fold(f64::NEG_INFINITY, f64::max);
+                            Value::Float(max)
+                        } else {
+                            let max = vals.into_iter()
+                                .filter_map(|v| match v { Value::Integer(n) => Some(n), _ => None })
+                                .max()
+                                .unwrap_or(0);
+                            Value::Integer(max)
+                        }
                     }
                     _ => {
                         // user defined
@@ -297,7 +389,7 @@ impl<'a> Interpreter<'a> {
                 let idx_val = self.eval_expr(*index);
                 
                 match (arr_val, idx_val) {
-                    (Value::Array(arr), Value::Number(idx)) => {
+                    (Value::Array(arr), Value::Integer(idx)) => {
                         if idx < 0 || idx as usize >= arr.len() {
                             self.diag.error(&format!("Array index {} out of bounds", idx), Some(pos));
                             Value::Null
@@ -308,7 +400,7 @@ impl<'a> Interpreter<'a> {
                     (Value::Map(map), Value::String(key)) => {
                         map.get(&key).cloned().unwrap_or(Value::Null)
                     }
-                    (Value::String(s), Value::Number(idx)) => {
+                    (Value::String(s), Value::Integer(idx)) => {
                         let chars: Vec<char> = s.chars().collect();
                         if idx < 0 || idx as usize >= chars.len() {
                             self.diag.error(&format!("String index {} out of bounds", idx), Some(pos));
@@ -316,6 +408,14 @@ impl<'a> Interpreter<'a> {
                         } else {
                             Value::String(chars[idx as usize].to_string())
                         }
+                    }
+                    (Value::Array(_), Value::Float(_)) => {
+                        self.diag.error("Array index must be an integer, not a float", Some(pos));
+                        Value::Null
+                    }
+                    (Value::String(_), Value::Float(_)) => {
+                        self.diag.error("String index must be an integer, not a float", Some(pos));
+                        Value::Null
                     }
                     _ => {
                         self.diag.error("Invalid indexing operation", Some(pos));
@@ -354,25 +454,67 @@ impl<'a> Interpreter<'a> {
     }
 
     fn apply_calc(&mut self, left: Value, op: Op, right: Value, call_pos: Position) -> Value {
+        // Try numeric operations first
+
         match (&left, &op, &right) {
-            (Value::Number(a), Op::Add, Value::Number(b)) => Value::Number(a + b),
-            (Value::Number(a), Op::Subtract, Value::Number(b)) => Value::Number(a - b),
-            (Value::Number(a), Op::Multiply, Value::Number(b)) => Value::Number(a * b),
-            (Value::Number(a), Op::Divide, Value::Number(b)) => {
-                if *b == 0 { 
-                    self.diag.error("Division by zero", Some(call_pos));
-                    return Value::Null;
+            (Value::Null, Op::Subtract, _) => {
+                // Unary minus: -expr
+                if let Some(num) = right.as_number() {
+                    if matches!(right, Value::Integer(_)) {
+                        Value::Integer(-(num as i32))
+                    } else {
+                        Value::Float(-num)
+                    }
+                } else {
+                    self.diag.error("Cannot negate non-numeric value", Some(call_pos));
+                    Value::Null
                 }
-                Value::Number(a / b)
             }
-            (Value::Number(a), Op::Modulo, Value::Number(b)) => {
-                if *b == 0 { 
-                    self.diag.error("Modulo by zero", Some(call_pos));
-                    return Value::Null;
+            (_, Op::Not, Value::Null) => {
+                Value::Bool(!self.is_truthy(left))
+            }
+            _ => {
+                if let Some((a, b, keep_int)) = Value::promote_numbers(&left, &right) {
+                    let result = match op {
+                        Op::Add => a + b,
+                        Op::Subtract => a - b,
+                        Op::Multiply => a * b,
+                        Op::Divide => {
+                            if b == 0.0 { 
+                                self.diag.error("Division by zero", Some(call_pos));
+                                return Value::Null;
+                            }
+                            return Value::Float(a / b);  // Division always produces float
+                        }
+                        Op::Modulo => {
+                            if b == 0.0 { 
+                                self.diag.error("Modulo by zero", Some(call_pos));
+                                return Value::Null;
+                            }
+                            a % b
+                        }
+                        _ => {
+                            // Not a numeric operation, fall through
+                            return self.apply_non_numeric_calc(left, op, right, call_pos);
+                        }
+                    };
+                    
+                    // Return appropriate type
+                    if keep_int && result.fract() == 0.0 {
+                        Value::Integer(result as i32)
+                    } else {
+                        Value::Float(result)
+                    }
+                } else {
+                    self.apply_non_numeric_calc(left, op, right, call_pos)
                 }
-                Value::Number(a % b)
             }
-            
+        }
+        
+    }
+
+    fn apply_non_numeric_calc(&mut self, left: Value, op: Op, right: Value, call_pos: Position) -> Value {
+        match (&left, &op, &right) {
             // Logical operations
             (Value::Bool(a), Op::And, Value::Bool(b)) => Value::Bool(*a && *b),
             (Value::Bool(a), Op::Or, Value::Bool(b)) => Value::Bool(*a || *b),
@@ -380,7 +522,8 @@ impl<'a> Interpreter<'a> {
             
             // String concatenation
             (Value::String(a), Op::Add, Value::String(b)) => Value::String(a.to_owned() + &b),
-            (Value::String(a), Op::Add, Value::Number(b)) => Value::String(a.to_owned() + &b.to_string()),
+            (Value::String(a), Op::Add, Value::Integer(b)) => Value::String(a.to_owned() + &b.to_string()),
+            (Value::String(a), Op::Add, Value::Float(b)) => Value::String(a.to_owned() + &b.to_string()),
             
             _ => {
                 self.diag.error(&format!("Invalid calc operation: {:?} {:?} {:?}", left, op, right), Some(call_pos));
@@ -390,24 +533,28 @@ impl<'a> Interpreter<'a> {
     }
     
     fn apply_comp(&mut self, left: Value, op: Comp, right: Value, call_pos: Position) -> Value {
-        match (&left, &op, &right) {
-            (Value::Number(a), Comp::Equals, Value::Number(b)) => Value::Bool(a == b),
-            (Value::Number(a), Comp::NotEquals, Value::Number(b)) => Value::Bool(a != b),
-            (Value::Number(a), Comp::Less, Value::Number(b)) => Value::Bool(a < b),
-            (Value::Number(a), Comp::LessOrEq, Value::Number(b)) => Value::Bool(a <= b),
-            (Value::Number(a), Comp::Larger, Value::Number(b)) => Value::Bool(a > b),
-            (Value::Number(a), Comp::LargerOrEq, Value::Number(b)) => Value::Bool(a >= b),
-            
-            // String comparisons
-            (Value::String(a), Comp::Equals, Value::String(b)) => Value::Bool(a == b),
-            (Value::String(a), Comp::NotEquals, Value::String(b)) => Value::Bool(a != b),
-
-            (Value::Bool(a), Comp::Equals, Value::Bool(b)) => Value::Bool(a == b),
-            (Value::Bool(a), Comp::NotEquals, Value::Bool(b)) => Value::Bool(a != b),
-            
-            _ => {
-                self.diag.error(&format!("Invalid comparison: {:?} {:?} {:?}", left, op, right), Some(call_pos));
-                Value::Bool(false)
+        // Try numeric comparison
+        if let Some((a, b, _)) = Value::promote_numbers(&left, &right) {
+            let result = match op {
+                Comp::Equals => (a - b).abs() < f64::EPSILON,
+                Comp::NotEquals => (a - b).abs() >= f64::EPSILON,
+                Comp::Less => a < b,
+                Comp::LessOrEq => a <= b,
+                Comp::Larger => a > b,
+                Comp::LargerOrEq => a >= b,
+            };
+            Value::Bool(result)
+        } else {
+            // Non-numeric comparisons
+            match (&left, &op, &right) {
+                (Value::String(a), Comp::Equals, Value::String(b)) => Value::Bool(a == b),
+                (Value::String(a), Comp::NotEquals, Value::String(b)) => Value::Bool(a != b),
+                (Value::Bool(a), Comp::Equals, Value::Bool(b)) => Value::Bool(a == b),
+                (Value::Bool(a), Comp::NotEquals, Value::Bool(b)) => Value::Bool(a != b),
+                _ => {
+                    self.diag.error(&format!("Invalid comparison: {:?} {:?} {:?}", left, op, right), Some(call_pos));
+                    Value::Bool(false)
+                }
             }
         }
     }
@@ -415,7 +562,8 @@ impl<'a> Interpreter<'a> {
     fn is_truthy(&self, val: Value) -> bool {
         match val {
             Value::Bool(b) => b,
-            Value::Number(n) => n != 0,
+            Value::Integer(n) => n != 0,
+            Value::Float(n) => n != 0.0,
             Value::String(s) => !s.is_empty(),
             Value::Null => false,
             Value::Array(arr) => !arr.is_empty(),
@@ -425,7 +573,8 @@ impl<'a> Interpreter<'a> {
 
     fn value_to_string(&self, val: Value) -> String {
         match val {
-            Value::Number(n) => n.to_string(),
+            Value::Integer(n) => n.to_string(),
+            Value::Float(n) => n.to_string(),
             Value::String(s) => s,
             Value::Bool(b) => b.to_string(),
             Value::Array(arr) => {

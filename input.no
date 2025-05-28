@@ -1,4 +1,14 @@
-sett x til 4
+sett x til 3
 print(x)
 
-sett y til x / 2
+sett y til 3
+y += 5
+print(y)
+
+sett z til [1,2,-3]
+
+// comment
+bruk test:abs
+for ting i z {
+    print(abs(ting))
+}

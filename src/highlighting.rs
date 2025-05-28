@@ -40,9 +40,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let assignments_pattern = assignments.iter().map(|a| escape_regex(a)).collect::<Vec<_>>().join("|");
     let comp_words_pattern = comp_words.iter().map(|w| escape_regex(w)).collect::<Vec<_>>().join("|");
     
-    // Generate TextMate grammar
-    fs::create_dir_all("highlight/syntaxes")?;
-    
     let grammar = json!({
         "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
         "name": "No",
@@ -110,36 +107,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     
-    fs::write("highlight/syntaxes/no.tmLanguage.json", serde_json::to_string_pretty(&grammar)?)?;
-    
-    // Generate package.json
-    let package = json!({
-        "name": "no-lang",
-        "displayName": "no Programming Language",
-        "version": "0.0.1",
-        "engines": { "vscode": "^1.60.0" },
-        "categories": ["Programming Languages"],
-        "contributes": {
-            "languages": [{
-                "id": "no",
-                "aliases": ["No"],
-                "extensions": [".no"]
-            }],
-            "grammars": [{
-                "language": "no",
-                "scopeName": "source.no",
-                "path": "./syntaxes/no.tmLanguage.json"
-            }]
-        }
-    });
-    
-    fs::write("highlight/package.json", serde_json::to_string_pretty(&package)?)?;
-    
-    println!("✅ Generated VSCode extension:");
-    println!("   - package.json");
-    println!("   - syntaxes/no.tmLanguage.json");
-    println!();
-    println!("🔧 To install: cp -r . ~/.vscode/extensions/no-lang/");
-    
+    fs::write("extension/syntaxes/no.tmLanguage.json", serde_json::to_string_pretty(&grammar)?)?;
+    println!("✅ Generated no.tmLanguage.json");
     Ok(())
 }

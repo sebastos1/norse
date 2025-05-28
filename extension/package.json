@@ -1,0 +1,78 @@
+{
+  "name": "no-lang",
+  "displayName": "no-lang",
+  "description": "syntax highlighting for no lang and lsp",
+  "version": "0.0.2",
+  "publisher": "sebastos1",
+  "repository": "https://github.com/sebastos1/no",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "client.js",
+  "scripts": {
+    "compile": "webpack --mode production",
+    "package": "vsce package --out dist"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "no-lang.run",
+        "title": "Run",
+        "icon": "$(play)"
+      },
+      {
+        "command": "no-lang.runDebug",
+        "title": "Run (Debug)",
+        "icon": "$(debug-alt)"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "when": "resourceExtname == .no",
+          "command": "no-lang.run",
+          "group": "navigation@1"
+        },
+        {
+          "when": "resourceExtname == .no",
+          "command": "no-lang.runDebug",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "languages": [
+      {
+        "id": "no",
+        "aliases": [
+          "nolang",
+          "no"
+        ],
+        "extensions": [
+          ".no"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "no",
+        "scopeName": "source.no",
+        "path": "./syntaxes/no.tmLanguage.json"
+      }
+    ]
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^22.15.24",
+    "@types/vscode": "^1.100.0",
+    "@vscode/vsce": "^3.4.2",
+    "ts-loader": "^9.5.2",
+    "typescript": "^5.8.3",
+    "vscode-languageclient": "^9.0.1",
+    "webpack": "^5.99.9",
+    "webpack-cli": "^6.0.1"
+  }
+}

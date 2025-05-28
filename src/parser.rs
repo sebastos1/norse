@@ -21,9 +21,16 @@ pub enum LineType {
     Return { value: Expr },
     Assign { name: String, value: Expr, },
     While { condition: Expr, body: Block, },
+    Import { module: String, items: Vec<Import> },
     For { var: String, iterable: Expr, body: Block, },
     FunctionDef { name: String, params: Vec<String>, body: Block },
     If { condition: Expr, then_block: Block, else_block: Option<Block>, },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Import {
+    pub name: String,
+    pub alias: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -42,7 +49,8 @@ pub enum ExprType {
     Null,
     Bool(Bool),
     Var(String),
-    Number(i32),
+    Integer(i32),
+    Float(f64),
     String(String),
     Array(Vec<Expr>),
     Map(Vec<(String, Expr)>),
@@ -72,7 +80,7 @@ impl<'a> Parser<'a> {
 
     fn panic(&mut self, message: &str, position: Option<Position>) {
         if !self.panicking {
-            println!("PANICKING PANICKING!!!!!!!!!!!");
+            // println!("PANICKING PANICKING!!!!!!!!!!!");
             self.diag.error(message, position);
             self.panic_sync();
         }
@@ -289,12 +297,23 @@ impl<'a> Parser<'a> {
                 TokenType::Kw(Kw::Set) => self.assign(),
                 TokenType::Kw(Kw::If) => self.if_statement(),
                 TokenType::Kw(Kw::For) => self.for_statement(),
+                TokenType::Kw(Kw::Use) => self.import_statement(),
                 TokenType::Kw(Kw::While) => self.while_statement(),
                 TokenType::Kw(Kw::Function) => self.function_def(),
                 TokenType::Kw(Kw::Return) => self.return_statement(),
                 TokenType::Kw(Kw::Break) => { self.next(); LineType::Break }
                 TokenType::Kw(Kw::Continue) => { self.next(); LineType::Continue }
-                TokenType::Literal(Literal::Var(_)) => LineType::Call(self.expression()),
+                TokenType::Literal(Literal::Var(_)) => {
+                    if let Some(next_token) = self.tokens.get(self.position + 1) {
+                        if matches!(next_token.token_type, TokenType::Assign(_)) {
+                            self.reassign()
+                        } else {
+                            LineType::Call(self.expression())
+                        }
+                    } else {
+                        LineType::Call(self.expression())
+                    }
+                },
                 _ => {
                     let token = token.clone();
                     self.next(); 
@@ -305,6 +324,87 @@ impl<'a> Parser<'a> {
         }
         
         Line { line_type, position: pos }
+    }
+
+    fn reassign(&mut self) -> LineType {
+        let name = self.variable();
+        let pos = self.current_position();
+        
+        match self.current() {
+            Some(TokenType::Assign(Assign::To)) => {
+                self.next();
+                let value = self.expression();
+                LineType::Assign { name, value }
+            }
+            
+            Some(TokenType::Assign(Assign::AddEq)) => {
+                self.next();
+                let right = self.expression();
+                // x += 5 becomes x = x + 5
+                let value = self.compound_assign(&name, Op::Add, right, pos);
+                LineType::Assign { name, value }
+            }
+            
+            Some(TokenType::Assign(Assign::MinusEq)) => {
+                self.next();
+                let right = self.expression();
+                // x -= 5 becomes x = x - 5
+                let value = self.compound_assign(&name, Op::Subtract, right, pos);
+                LineType::Assign { name, value }
+            }
+            
+            Some(TokenType::Assign(Assign::PlusOne)) => {
+                self.next();
+                // x++ becomes x = x + 1
+                let one = Expr { expr_type: ExprType::Integer(1), position: pos.clone() };
+                let value = self.compound_assign(&name, Op::Add, one, pos);
+                LineType::Assign { name, value }
+            }
+            
+            Some(TokenType::Assign(Assign::MinusOne)) => {
+                self.next();
+                // x-- becomes x = x - 1
+                let one = Expr { expr_type: ExprType::Integer(1), position: pos.clone() };
+                let value = self.compound_assign(&name, Op::Subtract, one, pos);
+                LineType::Assign { name, value }
+            }
+            
+            _ => {
+                self.panic("Expected assignment operator after variable name", Some(self.current_position()));
+                LineType::Noop
+            }
+        }
+    }
+    
+    fn compound_assign(&self, name: &str, op: Op, right: Expr, pos: Position) -> Expr {
+        let var_expr = Expr {
+            expr_type: ExprType::Var(name.to_string()),
+            position: pos.clone(),
+        };
+        Expr {
+            expr_type: ExprType::Calc {
+                left: Box::new(var_expr),
+                op,
+                right: Box::new(right),
+            },
+            position: pos,
+        }
+    }
+
+    fn import_statement(&mut self) -> LineType {
+        self.consume(TokenType::Kw(Kw::Use));
+        let module = self.variable();  // "math"
+        self.consume(TokenType::Delim(Delim::Colon));
+        let items = self.comma_list(|parser| {
+            let name = parser.variable();
+            let alias = if parser.consume_if(TokenType::Kw(Kw::As)) {
+                Some(parser.variable())
+            } else {
+                None
+            };
+            Some(Import { name, alias })
+        });
+        LineType::Import { module, items }
     }
 
     fn for_statement(&mut self) -> LineType {
@@ -552,7 +652,24 @@ impl<'a> Parser<'a> {
             TokenType::Literal(Literal::Number(n)) => {
                 let value = *n;
                 self.next();
-                ExprType::Number(value)
+
+                if self.current() == Some(&TokenType::Delim(Delim::Dot)) {
+                    let next = self.tokens.get(self.position + 1).map(|t| &t.token_type).clone();
+                    if let Some(TokenType::Literal(Literal::Number(decimal_part))) = next {
+                        let decimal = *decimal_part;
+                        self.next();
+                        self.next();
+                        
+                        // Convert decimal part (e.g., 5 becomes 0.5, 25 becomes 0.25)
+                        let decimal_places = decimal.to_string().len() as f64;
+                        let mut value = value as f64;
+                        value += decimal as f64 / 10_f64.powf(decimal_places);
+                        
+                        return Expr { expr_type: ExprType::Float(value), position: pos };
+                    }
+                }
+
+                ExprType::Integer(value)
             }
             TokenType::Literal(Literal::String(string)) => {
                 let value = string.clone();

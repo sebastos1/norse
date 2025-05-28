@@ -67,9 +67,10 @@ impl TokenMapping for CompWord {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Kw { // keywords
-    Set, If, Else, While, For, In, Each,
+    Set, If, Else, While, For, In, // Each,
     Function, Return,
     Break, Continue,
+    Use, As, // importing
 }
 impl TokenMapping for Kw {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
@@ -80,11 +81,13 @@ impl TokenMapping for Kw {
             (vec!["mens"], Kw::While),
             (vec!["for"], Kw::For),
             (vec!["i"], Kw::In),
-            (vec!["hver"], Kw::Each),
+            // (vec!["hver"], Kw::Each),
             (vec!["funksjon"], Kw::Function),
             (vec!["returner"], Kw::Return),
             (vec!["bryt"], Kw::Break),
             (vec!["fortsett"], Kw::Continue),
+            (vec!["bruk"], Kw::Use),
+            (vec!["som"], Kw::As),
         ]
     }
 }
@@ -124,8 +127,8 @@ impl TokenMapping for Assign {
             (vec!["=", "til"], Assign::To),
             (vec!["++"], Assign::PlusOne),
             (vec!["--"], Assign::MinusOne),
-            (vec!["+="], Assign::AddEq),
-            (vec!["-="], Assign::MinusEq),
+            (vec!["+=", "=+"], Assign::AddEq),
+            (vec!["-=", "=-"], Assign::MinusEq),
         ]
     }
 }

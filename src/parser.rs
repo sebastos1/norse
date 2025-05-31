@@ -19,12 +19,29 @@ pub enum LineType {
     Continue,
     Call(Expr),
     Return { value: Expr },
-    Assign { name: String, value: Expr, },
+    Fail { value: Expr },
+    Declare { name: String, value: Expr, type_name: Option<String> },
+    Reassign { name: String, value: Expr, },
     While { condition: Expr, body: Block, },
     Import { module: String, items: Vec<Import> },
     For { var: String, iterable: Expr, body: Block, },
-    FunctionDef { name: String, params: Vec<String>, body: Block },
+    FunctionDef {
+        name: String,
+        params: Vec<Parameter>,
+        return_type: Option<String>,
+        body: Block,
+
+        // failable functions
+        failable: bool,
+        error_type: Option<String>,
+    },
     If { condition: Expr, then_block: Block, else_block: Option<Block>, },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Parameter {
+    pub name: String,
+    pub param_type: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -58,6 +75,7 @@ pub enum ExprType {
     Index { array: Box<Expr>, index: Box<Expr> },
     Calc { left: Box<Expr>, op: Op, right: Box<Expr>, },
     Comp { left: Box<Expr>, op: Comp, right: Box<Expr>, },
+    OrHandle { expr: Box<Expr>, error_var: Option<String>, body: Block },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -301,6 +319,7 @@ impl<'a> Parser<'a> {
                 TokenType::Kw(Kw::While) => self.while_statement(),
                 TokenType::Kw(Kw::Function) => self.function_def(),
                 TokenType::Kw(Kw::Return) => self.return_statement(),
+                TokenType::Kw(Kw::Fail) => self.fail_statement(),
                 TokenType::Kw(Kw::Break) => { self.next(); LineType::Break }
                 TokenType::Kw(Kw::Continue) => { self.next(); LineType::Continue }
                 TokenType::Literal(Literal::Var(_)) => {
@@ -334,7 +353,7 @@ impl<'a> Parser<'a> {
             Some(TokenType::Assign(Assign::To)) => {
                 self.next();
                 let value = self.expression();
-                LineType::Assign { name, value }
+                LineType::Reassign { name, value }
             }
             
             Some(TokenType::Assign(Assign::AddEq)) => {
@@ -342,7 +361,7 @@ impl<'a> Parser<'a> {
                 let right = self.expression();
                 // x += 5 becomes x = x + 5
                 let value = self.compound_assign(&name, Op::Add, right, pos);
-                LineType::Assign { name, value }
+                LineType::Reassign { name, value }
             }
             
             Some(TokenType::Assign(Assign::MinusEq)) => {
@@ -350,7 +369,7 @@ impl<'a> Parser<'a> {
                 let right = self.expression();
                 // x -= 5 becomes x = x - 5
                 let value = self.compound_assign(&name, Op::Subtract, right, pos);
-                LineType::Assign { name, value }
+                LineType::Reassign { name, value }
             }
             
             Some(TokenType::Assign(Assign::PlusOne)) => {
@@ -358,7 +377,7 @@ impl<'a> Parser<'a> {
                 // x++ becomes x = x + 1
                 let one = Expr { expr_type: ExprType::Integer(1), position: pos.clone() };
                 let value = self.compound_assign(&name, Op::Add, one, pos);
-                LineType::Assign { name, value }
+                LineType::Reassign { name, value }
             }
             
             Some(TokenType::Assign(Assign::MinusOne)) => {
@@ -366,7 +385,7 @@ impl<'a> Parser<'a> {
                 // x-- becomes x = x - 1
                 let one = Expr { expr_type: ExprType::Integer(1), position: pos.clone() };
                 let value = self.compound_assign(&name, Op::Subtract, one, pos);
-                LineType::Assign { name, value }
+                LineType::Reassign { name, value }
             }
             
             _ => {
@@ -423,26 +442,52 @@ impl<'a> Parser<'a> {
 
     fn function_def(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Function));
+        
+        // funksjon?
+        let failable = self.consume_if(TokenType::Delim(Delim::Question));
+        
+        // test
         let name = self.variable();
-
+    
+        // (
         if !self.consume_if(TokenType::Delim(Delim::LeftParen)) {
             self.panic("Expected '(' after function name", Some(self.current_position()));
-            return LineType::Noop; // whjatever
+            return LineType::Noop;
         }
-
+    
+        // x: Integer, y: String
         let params = self.parameter_list();
-
+    
+        // )
         if !self.consume_if(TokenType::Delim(Delim::RightParen)) {
             self.panic("Expected ')' after parameters", Some(self.current_position()));
             return LineType::Noop;
         }
-
+    
+        // gir/-> Type
+        let (return_type, error_type) = if self.consume_if(TokenType::Delim(Delim::Arrow)) {
+            let ret_type = Some(self.variable());
+            
+            // or/? -> Error
+            let err_type = if self.consume_if(TokenType::Op(Op::Or)) {
+                Some(self.variable())
+            } else if self.consume_if(TokenType::Delim(Delim::Question)) {
+                Some(self.variable())
+            } else {
+                None
+            };
+            
+            (ret_type, err_type)
+        } else {
+            (None, None)
+        };
+    
         let body = self.curly_block();
-        LineType::FunctionDef { name, params, body }
+        LineType::FunctionDef { name, params, return_type, error_type, failable, body }
     }
 
     // todo
-    fn parameter_list(&mut self) -> Vec<String> {
+    fn parameter_list(&mut self) -> Vec<Parameter> {
         let mut params = Vec::new();
     
         while !matches!(self.current(), 
@@ -450,12 +495,21 @@ impl<'a> Parser<'a> {
             Some(TokenType::Delim(Delim::LeftCurly)) | 
             None
         ) {
-            params.push(self.variable());
+            let param_name = self.variable();
+            
+            // Check for optional type annotation: param: Type
+            let param_type = if self.consume_if(TokenType::Delim(Delim::Colon)) {
+                Some(self.variable())
+            } else {
+                None
+            };
+            
+            params.push(Parameter { name: param_name, param_type });
             
             if self.consume_if(TokenType::Delim(Delim::Comma)) {
-                continue
+                continue;
             } else {
-                break
+                break;
             }
         }
         
@@ -480,6 +534,26 @@ impl<'a> Parser<'a> {
         };
         
         LineType::Return { value }
+    }
+
+    fn fail_statement(&mut self) -> LineType {
+        self.consume(TokenType::Kw(Kw::Fail));
+        
+        let value = if matches!(self.current(),
+            Some(TokenType::Delim(Delim::Semicolon)) | 
+            Some(TokenType::Delim(Delim::RightCurly)) | 
+            Some(TokenType::Eof) |
+            None
+        ) {
+            Expr {
+                expr_type: ExprType::String("Function failed".to_string()),
+                position: self.current_position(),
+            }
+        } else {
+            self.expression()
+        };
+        
+        LineType::Fail { value }
     }
 
     fn while_statement(&mut self) -> LineType {
@@ -528,13 +602,20 @@ impl<'a> Parser<'a> {
         self.consume(TokenType::Kw(Kw::Set));
         let name = self.variable();
     
+        // Check for optional type annotation: sett x: Type = value
+        let type_name = if self.consume_if(TokenType::Delim(Delim::Colon)) {
+            Some(self.variable())  // Parse type name as identifier
+        } else {
+            None
+        };
+    
         if !self.consume_if(TokenType::Assign(Assign::To)) {
             self.panic("Expected '=' after variable name", Some(self.current_position()));
             return LineType::Noop;
         }
     
         let value = self.expression();
-        LineType::Assign { name, value }
+        LineType::Declare { name, type_name, value }
     }
 
     // precedence (low to high): OR -> AND -> Unary -> EQs -> Additive -> Multiplicative -> Atomic
@@ -682,7 +763,20 @@ impl<'a> Parser<'a> {
                 
                 // function
                 if self.current() == Some(&TokenType::Delim(Delim::LeftParen)) {
-                    return self.function_call(name, pos);
+                    if self.current() == Some(&TokenType::Delim(Delim::LeftParen)) {
+                        // Parse function call inline
+                        self.consume(TokenType::Delim(Delim::LeftParen));
+                        let args = if self.consume_if(TokenType::Delim(Delim::RightParen)) {
+                            Vec::new()
+                        } else {
+                            let args = self.comma_list(|parser| Some(parser.expression()));
+                            self.consume(TokenType::Delim(Delim::RightParen));
+                            args
+                        };
+                        ExprType::Call { name, args }
+                    } else {
+                        ExprType::Var(name)
+                    }
                 } else {
                     ExprType::Var(name)
                 }
@@ -764,23 +858,36 @@ impl<'a> Parser<'a> {
             };
         }
 
-        expr
-    }
-
-    fn function_call(&mut self, name: String, pos: Position) -> Expr {
-        self.consume(TokenType::Delim(Delim::LeftParen));
-        
-        let args = if self.consume_if(TokenType::Delim(Delim::RightParen)) {
-            Vec::new()
-        } else {
-            let args = self.comma_list(|parser| Some(parser.expression()));
-            self.consume(TokenType::Delim(Delim::RightParen));
-            args
-        };
-
-        Expr {
-            expr_type: ExprType::Call { name, args },
-            position: pos,
+        // error handling
+        if self.current() == Some(&TokenType::Kw(Kw::Catch)) {
+            let catch_pos = self.current_position();
+            self.next();
+            
+            let error_var = if matches!(self.current(), Some(TokenType::Literal(Literal::Var(_)))) {
+                if let Some(next_token) = self.tokens.get(self.position + 1) {
+                    if next_token.token_type == TokenType::Delim(Delim::LeftCurly) {
+                        Some(self.variable())
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            
+            let body = self.curly_block();
+            expr = Expr {
+                expr_type: ExprType::OrHandle {
+                    expr: Box::new(expr),
+                    error_var,
+                    body,
+                },
+                position: catch_pos,
+            };
         }
+
+        expr
     }
 }

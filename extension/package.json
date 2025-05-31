@@ -2,7 +2,7 @@
   "name": "no-lang",
   "displayName": "no-lang",
   "description": "syntax highlighting for no lang and lsp",
-  "version": "0.0.2",
+  "version": "0.0.6",
   "publisher": "sebastos1",
   "repository": "https://github.com/sebastos1/no",
   "engines": {
@@ -53,7 +53,11 @@
         "extensions": [
           ".no"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icon.svg",
+          "dark": "./icon.svg"
+        }
       }
     ],
     "grammars": [

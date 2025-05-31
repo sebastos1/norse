@@ -41,7 +41,7 @@
     "keywords": {
       "patterns": [
         {
-          "match": "\\b(sett|hvis|ellers|mens|for|i|funksjon|returner|bryt|fortsett|bruk|som)\\b",
+          "match": "\\b(sett|hvis|ellers|mens|for|i|fn|funksjon|returner|bryt|fortsett|bruk|som|feil|fang)\\b",
           "name": "keyword.control.no"
         }
       ]
@@ -69,7 +69,7 @@
           "name": "keyword.operator.logical.no"
         },
         {
-          "match": "(\\+|pluss|-|minus|\\*|ganger|/|delt|%|mod|modulus|&&|og||||eller|!|ikke)",
+          "match": "(\\+|pluss|-|minus|\\*|ganger|/|delt|%|mod|modulus|&&|og|\\|\\||eller|!|ikke)",
           "name": "keyword.operator.arithmetic.no"
         }
       ]

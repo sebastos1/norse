@@ -1,14 +1,10 @@
-sett x til 3
-print(x)
+funksjon? check(x: Integer) gir Integer eller Integer {
+    hvis x > 0 {
+        returner x
+    }
+    feil 3
+}
 
-sett y til 3
-y += 5
-print(y)
-
-sett z til [1,2,-3]
-
-// comment
-bruk test:abs
-for ting i z {
-    print(abs(ting))
+sett y til check(-5) fang err {
+    print("failed" + err)
 }

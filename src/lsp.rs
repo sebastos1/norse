@@ -96,7 +96,7 @@ impl LanguageServer for LSP {
     }
 
     async fn initialized(&self, _: InitializedParams) {
-        self.client.log_message(MessageType::INFO, "Norwegian Language Server ready!").await;
+        self.client.log_message(MessageType::INFO, "LSP ready").await;
     }
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {

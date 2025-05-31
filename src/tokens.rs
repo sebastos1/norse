@@ -68,9 +68,10 @@ impl TokenMapping for CompWord {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Kw { // keywords
     Set, If, Else, While, For, In, // Each,
-    Function, Return,
+    Function, Return, Fail,
     Break, Continue,
     Use, As, // importing
+    Catch,
 }
 impl TokenMapping for Kw {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
@@ -82,12 +83,14 @@ impl TokenMapping for Kw {
             (vec!["for"], Kw::For),
             (vec!["i"], Kw::In),
             // (vec!["hver"], Kw::Each),
-            (vec!["funksjon"], Kw::Function),
+            (vec!["fn", "funksjon"], Kw::Function),
             (vec!["returner"], Kw::Return),
             (vec!["bryt"], Kw::Break),
             (vec!["fortsett"], Kw::Continue),
             (vec!["bruk"], Kw::Use),
             (vec!["som"], Kw::As),
+            (vec!["feil"], Kw::Fail),
+            (vec!["fang"], Kw::Catch),
         ]
     }
 }
@@ -139,6 +142,7 @@ pub enum Delim {
     LeftCurly,RightCurly,
     LeftSquare, RightSquare,
     Dot, Comma, Semicolon, Colon,
+    Arrow, Question,
 }
 impl TokenMapping for Delim {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
@@ -152,7 +156,9 @@ impl TokenMapping for Delim {
             (vec![","], Delim::Comma),
             (vec![";"], Delim::Semicolon),
             (vec!["."], Delim::Dot),
-            (vec![":"], Delim::Colon,)
+            (vec![":"], Delim::Colon),
+            (vec!["->", "gir"], Delim::Arrow),
+            (vec!["?"], Delim::Question),
         ]
     }
 }

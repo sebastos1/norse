@@ -1,44 +1,21 @@
 #![allow(unused)]
-use std::fs;
-use serde_json::json;
+use serde_json::{json, to_string_pretty};
 mod tokens;
 use tokens::*;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    println!("🎨 Generating VSCode TextMate syntax highlighting...");
-    
-    // Get all token mappings
-    let kw_map = Kw::mappings();
-    let op_map = Op::mappings();
-    let comp_map = Comp::mappings();
-    let assign_map = Assign::mappings();
-    let bool_map = Bool::mappings();
-    let comp_word_map = CompWord::mappings();
-    
-    // Collect all aliases
-    let mut keywords = Vec::new();
-    let mut operators = Vec::new();
-    let mut comparisons = Vec::new();
-    let mut assignments = Vec::new();
-    let mut comp_words = Vec::new();
-    let mut booleans = Vec::new();
-    
-    for (aliases, _) in &kw_map { keywords.extend(aliases.clone()); }
-    for (aliases, _) in &op_map { operators.extend(aliases.clone()); }
-    for (aliases, _) in &comp_map { comparisons.extend(aliases.clone()); }
-    for (aliases, _) in &assign_map { assignments.extend(aliases.clone()); }
-    for (aliases, _) in &comp_word_map { comp_words.extend(aliases.clone()); }
-    for (aliases, _) in &bool_map { booleans.extend(aliases.clone()); }
-    
-    // Create regex patterns (escape special chars)
-    let escape_regex = |s: &str| s.replace("*", "\\*").replace("+", "\\+").replace("?", "\\?");
-    
-    let keywords_pattern = keywords.iter().map(|k| escape_regex(k)).collect::<Vec<_>>().join("|");
-    let booleans_pattern = booleans.iter().map(|b| escape_regex(b)).collect::<Vec<_>>().join("|");
-    let operators_pattern = operators.iter().map(|o| escape_regex(o)).collect::<Vec<_>>().join("|");
-    let comparisons_pattern = comparisons.iter().map(|c| escape_regex(c)).collect::<Vec<_>>().join("|");
-    let assignments_pattern = assignments.iter().map(|a| escape_regex(a)).collect::<Vec<_>>().join("|");
-    let comp_words_pattern = comp_words.iter().map(|w| escape_regex(w)).collect::<Vec<_>>().join("|");
+fn main() {
+    macro_rules! pattern {
+        ($mapping_fn:expr) => {
+            $mapping_fn().iter()
+                .flat_map(|(aliases, _)| aliases.iter())
+                .map(|&alias| alias
+                    .replace("*", "\\*")
+                    .replace("+", "\\+")
+                    .replace("|", "\\|"))
+                .collect::<Vec<_>>()
+                .join("|")
+        };
+    }
     
     let grammar = json!({
         "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
@@ -75,39 +52,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "keywords": {
                 "patterns": [{
                     "name": "keyword.control.no",
-                    "match": format!("\\b({})\\b", keywords_pattern)
+                    "match": format!("\\b({})\\b", pattern!(Kw::mappings))
                 }]
             },
             "booleans": {
                 "patterns": [{
                     "name": "constant.language.boolean.no",
-                    "match": format!("\\b({})\\b", booleans_pattern)
+                    "match": format!("\\b({})\\b", pattern!(Bool::mappings))
                 }]
             },
             "operators": {
                 "patterns": [
                     {
                         "name": "keyword.operator.assignment.no",
-                        "match": format!("({})", assignments_pattern)
+                        "match": format!("({})", pattern!(Assign::mappings))
                     },
                     {
                         "name": "keyword.operator.comparison.no",
-                        "match": format!("({})", comparisons_pattern)
+                        "match": format!("({})", pattern!(Comp::mappings))
                     },
                     {
                         "name": "keyword.operator.logical.no",
-                        "match": format!("({})", comp_words_pattern)
+                        "match": format!("({})", pattern!(CompWord::mappings))
                     },
                     {
                         "name": "keyword.operator.arithmetic.no",
-                        "match": format!("({})", operators_pattern)
+                        "match": format!("({})", pattern!(Op::mappings))
                     }
                 ]
             }
         }
     });
     
-    fs::write("extension/syntaxes/no.tmLanguage.json", serde_json::to_string_pretty(&grammar)?)?;
-    println!("✅ Generated no.tmLanguage.json");
-    Ok(())
+    std::fs::write("extension/syntaxes/no.tmLanguage.json", to_string_pretty(&grammar).unwrap()).unwrap();
+    println!("Generated no.tmLanguage.json");
 }

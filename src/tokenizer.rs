@@ -67,38 +67,40 @@ impl<'a> Tokenizer<'a> {
             position = self.debug_pos.clone();
 
             // two wide tokens
-            if let Some(&next_char) = self.input.get(self.char_pos + 1) {
-                let two_char = format!("{}{}", char, next_char);
-
-                if two_char == "//" {
-                    self.next();
-                    self.next();
-                    while let Some(&char) = self.current() {
-                        if char == '\n' { break }
+            if !char.is_alphanumeric() {
+                if let Some(&next_char) = self.input.get(self.char_pos + 1) {
+                    let two_char = format!("{}{}", char, next_char);
+    
+                    if two_char == "//" {
                         self.next();
-                    }
-                    continue
-                }
-
-                if two_char == "/*" {
-                    self.next();
-                    self.next();
-                    while let Some(&char) = self.current() {
-                        if char == '*' && self.input.get(self.char_pos + 1) == Some(&'/') {
+                        self.next();
+                        while let Some(&char) = self.current() {
+                            if char == '\n' { break }
                             self.next();
-                            self.next();
-                            break
                         }
-                        self.next();
+                        continue
                     }
-                    continue
-                }
-
-                if let Some(token) = self.tokens.get(two_char.as_str()) {
-                    token_type = token.clone();
-                    self.next();
-                    self.next();
-                    break
+    
+                    if two_char == "/*" {
+                        self.next();
+                        self.next();
+                        while let Some(&char) = self.current() {
+                            if char == '*' && self.input.get(self.char_pos + 1) == Some(&'/') {
+                                self.next();
+                                self.next();
+                                break
+                            }
+                            self.next();
+                        }
+                        continue
+                    }
+    
+                    if let Some(token) = self.tokens.get(two_char.as_str()) {
+                        token_type = token.clone();
+                        self.next();
+                        self.next();
+                        break
+                    }
                 }
             }
 

@@ -1,5 +1,4 @@
 // writes the highlighting file for vsc extensions
-
 use serde_json::{json, to_string_pretty};
 mod tokens;
 use tokens::*;

@@ -1,6 +1,6 @@
 # norse
 
-Tree-walking interpreted programming language with Norwegian keywords and natural language comparisons.
+Tree-walking interpreted programming language with support for norwegian words.
 
 ```sh
 git clone https://github.com/sebastos1/no
@@ -8,10 +8,10 @@ cd norse
 cargo build --release
 
 # run a file
-./target/release/norse program.no
+./target/release/norse example.no
 
 # debug mode
-./target/release/norse --debug program.no
+./target/release/norse --debug example.no
 ```
 
 ### VSC extension

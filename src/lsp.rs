@@ -1,11 +1,11 @@
+// lsp server used by the extension
 mod error;
 mod parser;
-mod preprocessor;
-mod tokenizer;
 mod tokens;
+mod tokenizer;
 
-use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::*;
+use tower_lsp::jsonrpc::Result;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
 struct LSP {
@@ -62,8 +62,7 @@ impl LSP {
         let mut diag_list = error::DiagList::new();
 
         let tokens = tokenizer::tokenize(text, &mut diag_list);
-        let processed = preprocessor::preprocess(tokens, &mut diag_list);
-        let _program = parser::parse(processed, &mut diag_list);
+        let _program = parser::parse(tokens, &mut diag_list);
 
         diag_list
             .diagnostics

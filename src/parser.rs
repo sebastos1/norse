@@ -147,15 +147,9 @@ impl<'a> Parser<'a> {
 
     fn panic(&mut self, message: &str, position: Option<Position>) {
         if !self.panicking {
-            // println!("PANICKING PANICKING!!!!!!!!!!!");
             self.diag.error(message, position);
+            self.panicking = true;
             self.panic_sync();
-        }
-    }
-
-    fn warn(&mut self, message: &str, position: Option<Position>) {
-        if !self.panicking {
-            self.diag.warn(message, position);
         }
     }
 
@@ -186,9 +180,6 @@ impl<'a> Parser<'a> {
     }
 
     fn panic_sync(&mut self) {
-        self.panicking = true;
-
-        // sync to semicolon, blocks, or relevant keywords (might be covered by semicolons already?)
         while let Some(token) = self.current() {
             match token {
                 TokenType::Delim(Delim::Semicolon) => {
@@ -196,28 +187,15 @@ impl<'a> Parser<'a> {
                     self.panicking = false;
                     return;
                 }
-
-                TokenType::Delim(Delim::RightCurly) => {
-                    self.panicking = false;
-                    return; // don't consume }
-                }
-
-                TokenType::Kw(
-                    Kw::Set | Kw::If | Kw::While | Kw::For | Kw::Function | Kw::Return,
-                ) => {
-                    self.panicking = false;
-                    return;
-                }
-
+                TokenType::Delim(Delim::RightCurly | Delim::LeftCurly) |
+                TokenType::Kw(Kw::Set | Kw::If | Kw::While | Kw::For | Kw::Function | Kw::Return) |
                 TokenType::Eof => {
                     self.panicking = false;
                     return;
                 }
-
                 _ => self.next(),
             }
         }
-
         self.panicking = false;
     }
 
@@ -251,10 +229,7 @@ impl<'a> Parser<'a> {
             }
         }
 
-        self.panic(
-            &format!("Unmatched closing '{}'", closer_char),
-            Some(self.current_position()),
-        );
+        self.panic(&format!("Unmatched closing '{}'", closer_char), Some(self.current_position()));
     }
 
     fn consume(&mut self, expected: TokenType) -> bool {
@@ -303,7 +278,6 @@ impl<'a> Parser<'a> {
             _ => {
                 self.diag
                     .error("Expected variable name", Some(self.current_position()));
-                // self.panic_sync();
                 "undefined".to_string() // return placeholder
             }
         }
@@ -311,7 +285,6 @@ impl<'a> Parser<'a> {
 
     fn curly_block(&mut self) -> Block {
         if !self.consume(TokenType::Delim(Delim::LeftCurly)) {
-            self.warn("Expected { for block", Some(self.current_position()));
         }
         let block = self.block();
         self.consume(TokenType::Delim(Delim::RightCurly));
@@ -404,11 +377,12 @@ impl<'a> Parser<'a> {
                     }
                 }
                 _ => {
+                    let bad_token_pos = self.current_position();
                     let token = token.clone();
                     self.next();
                     self.panic(
                         &format!("Unexpected token: {}", token.display()),
-                        Some(self.current_position()),
+                        Some(bad_token_pos),
                     );
                     LineType::Noop
                 }
@@ -745,6 +719,15 @@ impl<'a> Parser<'a> {
 
     // precedence (low to high): OR -> AND -> Unary -> EQs -> Additive -> Multiplicative -> Atomic
     fn expression(&mut self) -> Expr {
+
+        // dont keep expressing expressions when expressing panicking expressions
+        if self.panicking {
+            return Expr {
+                expr_type: ExprType::Null,
+                position: self.current_position(),
+            };
+        }
+
         self.logical_or()
     }
 
@@ -902,20 +885,15 @@ impl<'a> Parser<'a> {
 
                 // function
                 if self.current() == Some(&TokenType::Delim(Delim::LeftParen)) {
-                    if self.current() == Some(&TokenType::Delim(Delim::LeftParen)) {
-                        // Parse function call inline
-                        self.consume(TokenType::Delim(Delim::LeftParen));
-                        let args = if self.consume_if(TokenType::Delim(Delim::RightParen)) {
-                            Vec::new()
-                        } else {
-                            let args = self.comma_list(|parser| Some(parser.expression()));
-                            self.consume(TokenType::Delim(Delim::RightParen));
-                            args
-                        };
-                        ExprType::Call { name, args }
+                    self.consume(TokenType::Delim(Delim::LeftParen));
+                    let args = if self.consume_if(TokenType::Delim(Delim::RightParen)) {
+                        Vec::new()
                     } else {
-                        ExprType::Var(name)
-                    }
+                        let args = self.comma_list(|parser| Some(parser.expression()));
+                        self.consume(TokenType::Delim(Delim::RightParen));
+                        args
+                    };
+                    ExprType::Call { name, args }
                 } else {
                     ExprType::Var(name)
                 }
@@ -958,7 +936,7 @@ impl<'a> Parser<'a> {
                                 key
                             }
                             _ => {
-                                parser.diag.error(
+                                parser.panic(
                                     "Expected string or identifier as map key",
                                     Some(parser.current_position()),
                                 );
@@ -967,7 +945,7 @@ impl<'a> Parser<'a> {
                         };
 
                         if !parser.consume(TokenType::Delim(Delim::Colon)) {
-                            parser.diag.error(
+                            parser.panic(
                                 "Expected ':' after map key",
                                 Some(parser.current_position()),
                             );
@@ -987,8 +965,10 @@ impl<'a> Parser<'a> {
                     &format!("Expected expression, found {}", token.display()),
                     Some(pos.clone()),
                 );
-                self.next(); // bad token
-                ExprType::Null
+                return Expr {
+                    expr_type: ExprType::Null,
+                    position: pos,
+                };
             }
         };
 

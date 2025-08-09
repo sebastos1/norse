@@ -299,16 +299,7 @@ impl<'a> Interpreter<'a> {
             ));
         }
 
-        let processed = crate::preprocessor::preprocess(tokens, &mut diag);
-        if diag.has_errors() {
-            return Err(format!(
-                "Preprocessing errors in '{}': {}",
-                path,
-                diag.show(&content)
-            ));
-        }
-
-        let program = crate::parser::parse(processed, &mut diag);
+        let program = crate::parser::parse(tokens, &mut diag);
         if diag.has_errors() {
             return Err(format!(
                 "Parse errors in '{}': {}",

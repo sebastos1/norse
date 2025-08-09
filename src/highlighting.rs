@@ -7,17 +7,20 @@ use tokens::*;
 fn main() {
     macro_rules! pattern {
         ($mapping_fn:expr) => {
-            $mapping_fn().iter()
+            $mapping_fn()
+                .iter()
                 .flat_map(|(aliases, _)| aliases.iter())
-                .map(|&alias| alias
-                    .replace("*", "\\*")
-                    .replace("+", "\\+")
-                    .replace("|", "\\|"))
+                .map(|&alias| {
+                    alias
+                        .replace("*", "\\*")
+                        .replace("+", "\\+")
+                        .replace("|", "\\|")
+                })
                 .collect::<Vec<_>>()
                 .join("|")
         };
     }
-    
+
     let grammar = json!({
         "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
         "name": "No",
@@ -98,7 +101,11 @@ fn main() {
             }
         }
     });
-    
-    std::fs::write("extension/syntaxes/no.tmLanguage.json", to_string_pretty(&grammar).unwrap()).unwrap();
+
+    std::fs::write(
+        "extension/syntaxes/no.tmLanguage.json",
+        to_string_pretty(&grammar).unwrap(),
+    )
+    .unwrap();
     println!("Generated no.tmLanguage.json");
 }

@@ -4,7 +4,7 @@ pub struct Position {
     pub column: usize,
 }
 
-#[derive(Debug, Clone, PartialEq)] 
+#[derive(Debug, Clone, PartialEq)]
 pub struct Token {
     pub token_type: TokenType,
     pub position: Position,
@@ -12,9 +12,15 @@ pub struct Token {
 
 // operators
 #[derive(Debug, Clone, PartialEq)]
-pub enum Op { 
-    Add, Subtract, Multiply, Divide, Modulo,
-    And, Or, Not, // hehe
+pub enum Op {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Modulo,
+    And,
+    Or,
+    Not, // hehe
 }
 impl TokenMapping for Op {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
@@ -34,7 +40,12 @@ impl TokenMapping for Op {
 // comparison operators
 #[derive(Debug, Clone, PartialEq)]
 pub enum Comp {
-    Equals, Larger, Less, LessOrEq, LargerOrEq, NotEquals,
+    Equals,
+    Larger,
+    Less,
+    LessOrEq,
+    LargerOrEq,
+    NotEquals,
 }
 impl TokenMapping for Comp {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
@@ -52,23 +63,31 @@ impl TokenMapping for Comp {
 // comparison words
 #[derive(Debug, Clone, PartialEq)]
 pub enum CompWord {
-    Is, Than,
+    Is,
+    Than,
 }
 impl TokenMapping for CompWord {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
-        vec![
-            (vec!["er"], CompWord::Is),
-            (vec!["enn"], CompWord::Than),
-        ]
+        vec![(vec!["er"], CompWord::Is), (vec!["enn"], CompWord::Than)]
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Kw { // keywords
-    Set, If, Else, While, For, In, // Each,
-    Function, Return, Fail,
-    Break, Continue,
-    Use, As, // importing
+pub enum Kw {
+    // keywords
+    Set,
+    If,
+    Else,
+    While,
+    For,
+    In, // Each,
+    Function,
+    Return,
+    Fail,
+    Break,
+    Continue,
+    Use,
+    As, // importing
     Catch,
 }
 impl TokenMapping for Kw {
@@ -103,7 +122,8 @@ pub enum Literal {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Bool {
-    True, False,
+    True,
+    False,
 }
 impl TokenMapping for Bool {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
@@ -136,11 +156,18 @@ impl TokenMapping for Assign {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Delim {
-    LeftParen, RightParen,
-    LeftCurly,RightCurly,
-    LeftSquare, RightSquare,
-    Dot, Comma, Semicolon, Colon,
-    Arrow, Question,
+    LeftParen,
+    RightParen,
+    LeftCurly,
+    RightCurly,
+    LeftSquare,
+    RightSquare,
+    Dot,
+    Comma,
+    Semicolon,
+    Colon,
+    Arrow,
+    Question,
 }
 impl TokenMapping for Delim {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
@@ -204,14 +231,19 @@ pub fn token_map() -> std::collections::HashMap<&'static str, TokenType> {
     map.extend(Delim::aliases());
     map.extend(Bool::aliases());
 
-    return map
+    map
 }
 
 // maps tokens to their types and a representation for display
 pub trait TokenMapping {
-    fn mappings() -> Vec<(Vec<&'static str>, Self)> where Self: Sized;
-    
-    fn display(&self) -> &'static str where Self: PartialEq + Sized {
+    fn mappings() -> Vec<(Vec<&'static str>, Self)>
+    where
+        Self: Sized;
+
+    fn display(&self) -> &'static str
+    where
+        Self: PartialEq + Sized,
+    {
         Self::mappings()
             .iter()
             .find(|(_, variant)| variant == self)
@@ -219,60 +251,65 @@ pub trait TokenMapping {
             .unwrap()
     }
 
-    fn aliases() -> Vec<(&'static str, TokenType)> where Self: Sized + Into<TokenType> + Clone {
+    fn aliases() -> Vec<(&'static str, TokenType)>
+    where
+        Self: Sized + Into<TokenType> + Clone,
+    {
         Self::mappings()
             .into_iter()
             .flat_map(|(aliases, variant)| {
-                aliases.into_iter().map(move |alias| (alias, variant.clone().into()))
+                aliases
+                    .into_iter()
+                    .map(move |alias| (alias, variant.clone().into()))
             })
             .collect()
     }
 }
 
-impl Into<TokenType> for Op {
-    fn into(self) -> TokenType {
-        TokenType::Op(self)
+impl From<Op> for TokenType {
+    fn from(val: Op) -> Self {
+        TokenType::Op(val)
     }
 }
 
-impl Into<TokenType> for Comp {
-    fn into(self) -> TokenType {
-        TokenType::Comp(self)
+impl From<Comp> for TokenType {
+    fn from(val: Comp) -> Self {
+        TokenType::Comp(val)
     }
 }
 
-impl Into<TokenType> for CompWord {
-    fn into(self) -> TokenType {
-        TokenType::CompWord(self)
+impl From<CompWord> for TokenType {
+    fn from(val: CompWord) -> Self {
+        TokenType::CompWord(val)
     }
 }
 
-impl Into<TokenType> for Kw {
-    fn into(self) -> TokenType {
-        TokenType::Kw(self)
+impl From<Kw> for TokenType {
+    fn from(val: Kw) -> Self {
+        TokenType::Kw(val)
     }
 }
 
-impl Into<TokenType> for Literal {
-    fn into(self) -> TokenType {
-        TokenType::Literal(self)
+impl From<Literal> for TokenType {
+    fn from(val: Literal) -> Self {
+        TokenType::Literal(val)
     }
 }
 
-impl Into<TokenType> for Bool {
-    fn into(self) -> TokenType {
-        TokenType::Literal(Literal::Bool(self))
+impl From<Bool> for TokenType {
+    fn from(val: Bool) -> Self {
+        TokenType::Literal(Literal::Bool(val))
     }
 }
 
-impl Into<TokenType> for Assign {
-    fn into(self) -> TokenType {
-        TokenType::Assign(self)
+impl From<Assign> for TokenType {
+    fn from(val: Assign) -> Self {
+        TokenType::Assign(val)
     }
 }
 
-impl Into<TokenType> for Delim {
-    fn into(self) -> TokenType {
-        TokenType::Delim(self)
+impl From<Delim> for TokenType {
+    fn from(val: Delim) -> Self {
+        TokenType::Delim(val)
     }
 }

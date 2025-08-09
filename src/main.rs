@@ -1,9 +1,9 @@
 mod error;
-mod tokens;
-mod parser;
-mod tokenizer;
 mod interpreter;
+mod parser;
 mod preprocessor;
+mod tokenizer;
+mod tokens;
 use crate::error::*;
 
 use std::env;
@@ -47,7 +47,13 @@ fn main() {
     }
     let mut diagnostics = DiagList::new();
     if debug_mode {
-        println!("\nTokens: {:?}", tokens.iter().map(|t| &t.token_type).collect::<Vec<&crate::tokens::TokenType>>());
+        println!(
+            "\nTokens: {:?}",
+            tokens
+                .iter()
+                .map(|t| &t.token_type)
+                .collect::<Vec<&crate::tokens::TokenType>>()
+        );
     }
 
     // parse

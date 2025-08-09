@@ -1,8 +1,8 @@
 mod error;
 mod parser;
-mod tokens; 
-mod tokenizer;
 mod preprocessor;
+mod tokenizer;
+mod tokens;
 
 use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::*;
@@ -15,7 +15,7 @@ struct LSP {
 
 impl LSP {
     fn new(client: Client) -> Self {
-        Self { 
+        Self {
             client,
             completions: Self::extract_completions(),
         }
@@ -24,17 +24,19 @@ impl LSP {
     fn extract_completions() -> Vec<CompletionItem> {
         let mut completions = Vec::new();
         let token_map = tokens::token_map();
-        
+
         for (norwegian_word, token_type) in token_map {
             let (kind, detail) = match token_type {
                 tokens::TokenType::Kw(_) => (CompletionItemKind::KEYWORD, "keyword"),
-                tokens::TokenType::Op(_) => (CompletionItemKind::OPERATOR, "operator"), 
+                tokens::TokenType::Op(_) => (CompletionItemKind::OPERATOR, "operator"),
                 tokens::TokenType::Comp(_) => (CompletionItemKind::OPERATOR, "comparison"),
                 tokens::TokenType::Assign(_) => (CompletionItemKind::OPERATOR, "assignment"),
-                tokens::TokenType::Literal(tokens::Literal::Bool(_)) => (CompletionItemKind::VALUE, "boolean"),
+                tokens::TokenType::Literal(tokens::Literal::Bool(_)) => {
+                    (CompletionItemKind::VALUE, "boolean")
+                }
                 _ => continue,
             };
-            
+
             completions.push(CompletionItem {
                 label: norwegian_word.to_string(),
                 kind: Some(kind),
@@ -42,7 +44,7 @@ impl LSP {
                 ..Default::default()
             });
         }
-        
+
         let builtins = ["print", "input", "max"]; // could extract this too
         for builtin in builtins {
             completions.push(CompletionItem {
@@ -52,7 +54,7 @@ impl LSP {
                 ..Default::default()
             });
         }
-        
+
         completions
     }
 
@@ -63,21 +65,25 @@ impl LSP {
         let processed = preprocessor::preprocess(tokens, &mut diag_list);
         let _program = parser::parse(processed, &mut diag_list);
 
-        diag_list.diagnostics.into_iter().filter_map(|diag| {
-            diag.position.map(|pos| Diagnostic {
-                range: Range::new(
-                    Position::new((pos.line - 1) as u32, (pos.column - 1) as u32),
-                    Position::new((pos.line - 1) as u32, pos.column as u32),
-                ),
-                severity: Some(match diag.level {
-                    error::DiagnosticLevel::Error => DiagnosticSeverity::ERROR,
-                    error::DiagnosticLevel::Warning => DiagnosticSeverity::WARNING,
-                }),
-                message: diag.message,
-                source: Some("norsk".to_string()),
-                ..Default::default()
+        diag_list
+            .diagnostics
+            .into_iter()
+            .filter_map(|diag| {
+                diag.position.map(|pos| Diagnostic {
+                    range: Range::new(
+                        Position::new((pos.line - 1) as u32, (pos.column - 1) as u32),
+                        Position::new((pos.line - 1) as u32, pos.column as u32),
+                    ),
+                    severity: Some(match diag.level {
+                        error::DiagnosticLevel::Error => DiagnosticSeverity::ERROR,
+                        error::DiagnosticLevel::Warning => DiagnosticSeverity::WARNING,
+                    }),
+                    message: diag.message,
+                    source: Some("norsk".to_string()),
+                    ..Default::default()
+                })
             })
-        }).collect()
+            .collect()
     }
 }
 
@@ -86,7 +92,9 @@ impl LanguageServer for LSP {
     async fn initialize(&self, _: InitializeParams) -> Result<InitializeResult> {
         Ok(InitializeResult {
             capabilities: ServerCapabilities {
-                text_document_sync: Some(TextDocumentSyncCapability::Kind(TextDocumentSyncKind::FULL)),
+                text_document_sync: Some(TextDocumentSyncCapability::Kind(
+                    TextDocumentSyncKind::FULL,
+                )),
                 completion_provider: Some(CompletionOptions::default()),
                 ..Default::default()
             },
@@ -95,25 +103,33 @@ impl LanguageServer for LSP {
     }
 
     async fn initialized(&self, _: InitializedParams) {
-        self.client.log_message(MessageType::INFO, "LSP ready").await;
+        self.client
+            .log_message(MessageType::INFO, "LSP ready")
+            .await;
     }
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
         let diagnostics = self.analyze_document(&params.text_document.text);
-        self.client.publish_diagnostics(params.text_document.uri, diagnostics, None).await;
+        self.client
+            .publish_diagnostics(params.text_document.uri, diagnostics, None)
+            .await;
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
         let text = &params.content_changes[0].text;
         let diagnostics = self.analyze_document(text);
-        self.client.publish_diagnostics(params.text_document.uri, diagnostics, None).await;
+        self.client
+            .publish_diagnostics(params.text_document.uri, diagnostics, None)
+            .await;
     }
 
     async fn completion(&self, _: CompletionParams) -> Result<Option<CompletionResponse>> {
         Ok(Some(CompletionResponse::Array(self.completions.clone())))
     }
 
-    async fn shutdown(&self) -> Result<()> { Ok(()) }
+    async fn shutdown(&self) -> Result<()> {
+        Ok(())
+    }
 }
 
 #[tokio::main]

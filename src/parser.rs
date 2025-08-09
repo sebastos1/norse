@@ -18,13 +18,34 @@ pub enum LineType {
     Break,
     Continue,
     Call(Expr),
-    Return { value: Expr },
-    Fail { value: Expr },
-    Declare { name: String, value: Expr, type_name: Option<String> },
-    Reassign { name: String, value: Expr, },
-    While { condition: Expr, body: Block, },
-    Import { module: String, items: Vec<Import> },
-    For { var: String, iterable: Expr, body: Block, },
+    Return {
+        value: Expr,
+    },
+    Fail {
+        value: Expr,
+    },
+    Declare {
+        name: String,
+        value: Expr,
+        type_name: Option<String>,
+    },
+    Reassign {
+        name: String,
+        value: Expr,
+    },
+    While {
+        condition: Expr,
+        body: Block,
+    },
+    Import {
+        module: String,
+        items: Vec<Import>,
+    },
+    For {
+        var: String,
+        iterable: Expr,
+        body: Block,
+    },
     FunctionDef {
         name: String,
         params: Vec<Parameter>,
@@ -35,7 +56,11 @@ pub enum LineType {
         failable: bool,
         error_type: Option<String>,
     },
-    If { condition: Expr, then_block: Block, else_block: Option<Block>, },
+    If {
+        condition: Expr,
+        then_block: Block,
+        else_block: Option<Block>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -71,11 +96,29 @@ pub enum ExprType {
     String(String),
     Array(Vec<Expr>),
     Map(Vec<(String, Expr)>),
-    Call { name: String, args: Vec<Expr> },
-    Index { array: Box<Expr>, index: Box<Expr> },
-    Calc { left: Box<Expr>, op: Op, right: Box<Expr>, },
-    Comp { left: Box<Expr>, op: Comp, right: Box<Expr>, },
-    OrHandle { expr: Box<Expr>, error_var: Option<String>, body: Block },
+    Call {
+        name: String,
+        args: Vec<Expr>,
+    },
+    Index {
+        array: Box<Expr>,
+        index: Box<Expr>,
+    },
+    Calc {
+        left: Box<Expr>,
+        op: Op,
+        right: Box<Expr>,
+    },
+    Comp {
+        left: Box<Expr>,
+        op: Comp,
+        right: Box<Expr>,
+    },
+    OrHandle {
+        expr: Box<Expr>,
+        error_var: Option<String>,
+        body: Block,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -93,7 +136,13 @@ struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     fn new(tokens: Vec<Token>, diag: &'a mut DiagList) -> Self {
-        Parser { tokens, position: 0, diag, delim_stack: Vec::new(), panicking: false, }
+        Parser {
+            tokens,
+            position: 0,
+            diag,
+            delim_stack: Vec::new(),
+            panicking: false,
+        }
     }
 
     fn panic(&mut self, message: &str, position: Option<Position>) {
@@ -103,7 +152,7 @@ impl<'a> Parser<'a> {
             self.panic_sync();
         }
     }
-    
+
     fn warn(&mut self, message: &str, position: Option<Position>) {
         if !self.panicking {
             self.diag.warn(message, position);
@@ -113,61 +162,62 @@ impl<'a> Parser<'a> {
     // converts the list of tokens into a list of lines
     fn program(&mut self) -> Program {
         let mut lines = Vec::new();
-        
+
         while self.current() != Some(&TokenType::Eof) && self.current().is_some() {
             if self.consume_if(TokenType::Delim(Delim::Semicolon)) {
-                continue
+                continue;
             }
-            
+
             lines.push(self.line());
         }
 
         for (delim, pos) in &self.delim_stack {
             let delimiter_name = match delim {
                 Delim::LeftCurly => "block",
-                Delim::LeftParen => "parentheses", 
+                Delim::LeftParen => "parentheses",
                 Delim::LeftSquare => "array",
                 _ => unreachable!(),
             };
-            self.diag.error(&format!("Unclosed {}", delimiter_name), Some(pos.clone()));
+            self.diag
+                .error(&format!("Unclosed {}", delimiter_name), Some(pos.clone()));
         }
-        
+
         Program { lines }
     }
 
     fn panic_sync(&mut self) {
         self.panicking = true;
-        
+
         // sync to semicolon, blocks, or relevant keywords (might be covered by semicolons already?)
         while let Some(token) = self.current() {
             match token {
-                
                 TokenType::Delim(Delim::Semicolon) => {
                     self.next();
                     self.panicking = false;
                     return;
                 }
-                
+
                 TokenType::Delim(Delim::RightCurly) => {
                     self.panicking = false;
                     return; // don't consume }
                 }
-                
-                TokenType::Kw(Kw::Set | Kw::If | Kw::While | Kw::For | 
-                              Kw::Function | Kw::Return) => {
+
+                TokenType::Kw(
+                    Kw::Set | Kw::If | Kw::While | Kw::For | Kw::Function | Kw::Return,
+                ) => {
                     self.panicking = false;
                     return;
                 }
-                
+
                 TokenType::Eof => {
                     self.panicking = false;
                     return;
                 }
-                
+
                 _ => self.next(),
             }
         }
-        
+
         self.panicking = false;
     }
 
@@ -176,7 +226,9 @@ impl<'a> Parser<'a> {
     }
 
     fn current(&self) -> Option<&TokenType> {
-        self.tokens.get(self.position).map(|token| &token.token_type)
+        self.tokens
+            .get(self.position)
+            .map(|token| &token.token_type)
     }
 
     fn current_position(&self) -> Position {
@@ -195,24 +247,32 @@ impl<'a> Parser<'a> {
         if let Some((top_delim, _)) = self.delim_stack.last() {
             if *top_delim == expected_opener {
                 self.delim_stack.pop();
-                return
+                return;
             }
         }
-        
-        self.panic(&format!("Unmatched closing '{}'", closer_char), Some(self.current_position()));
+
+        self.panic(
+            &format!("Unmatched closing '{}'", closer_char),
+            Some(self.current_position()),
+        );
     }
 
     fn consume(&mut self, expected: TokenType) -> bool {
         if self.current() != Some(&expected) {
-            return false
+            return false;
         }
 
         match expected {
-
             // track opening delimiters
-            TokenType::Delim(Delim::LeftCurly) => self.delim_stack.push((Delim::LeftCurly, self.current_position())),
-            TokenType::Delim(Delim::LeftParen) => self.delim_stack.push((Delim::LeftParen, self.current_position())),
-            TokenType::Delim(Delim::LeftSquare) => self.delim_stack.push((Delim::LeftSquare, self.current_position())),
+            TokenType::Delim(Delim::LeftCurly) => self
+                .delim_stack
+                .push((Delim::LeftCurly, self.current_position())),
+            TokenType::Delim(Delim::LeftParen) => self
+                .delim_stack
+                .push((Delim::LeftParen, self.current_position())),
+            TokenType::Delim(Delim::LeftSquare) => self
+                .delim_stack
+                .push((Delim::LeftSquare, self.current_position())),
 
             // close delimiters or check for unmatched
             TokenType::Delim(Delim::RightCurly) => self.closing_delim(Delim::LeftCurly, "}"),
@@ -241,7 +301,8 @@ impl<'a> Parser<'a> {
                 name
             }
             _ => {
-                self.diag.error("Expected variable name", Some(self.current_position()));
+                self.diag
+                    .error("Expected variable name", Some(self.current_position()));
                 // self.panic_sync();
                 "undefined".to_string() // return placeholder
             }
@@ -259,7 +320,7 @@ impl<'a> Parser<'a> {
 
     fn comma_list<T>(&mut self, parse_item: fn(&mut Self) -> Option<T>) -> Vec<T> {
         let mut items = Vec::new();
-       
+
         if let Some(first_item) = parse_item(self) {
             items.push(first_item);
             while self.consume_if(TokenType::Delim(Delim::Comma)) {
@@ -268,41 +329,44 @@ impl<'a> Parser<'a> {
                 } else {
                     // Skip to next comma or end
                     while let Some(token) = self.current() {
-                        if matches!(token,
-                            TokenType::Delim(Delim::Comma) |
-                            TokenType::Delim(Delim::RightParen) |
-                            TokenType::Delim(Delim::RightSquare) |
-                            TokenType::Delim(Delim::RightCurly)
+                        if matches!(
+                            token,
+                            TokenType::Delim(Delim::Comma)
+                                | TokenType::Delim(Delim::RightParen)
+                                | TokenType::Delim(Delim::RightSquare)
+                                | TokenType::Delim(Delim::RightCurly)
                         ) {
-                            break
+                            break;
                         }
                         self.next();
                     }
                 }
             }
         }
-        
+
         items
     }
 
     fn block(&mut self) -> Block {
         let mut lines = Vec::new();
-        
-        // keep going until block enders
-        while !matches!(self.current(),
-            Some(TokenType::Delim(Delim::RightCurly)) |
-            Some(TokenType::Eof) |
-            None
-        ) {
-            self.consume_if(TokenType::Delim(Delim::Semicolon)); 
 
-            if matches!(self.current(), Some(TokenType::Delim(Delim::RightCurly)) | Some(TokenType::Eof) | None ) {
-                break
+        // keep going until block enders
+        while !matches!(
+            self.current(),
+            Some(TokenType::Delim(Delim::RightCurly)) | Some(TokenType::Eof) | None
+        ) {
+            self.consume_if(TokenType::Delim(Delim::Semicolon));
+
+            if matches!(
+                self.current(),
+                Some(TokenType::Delim(Delim::RightCurly)) | Some(TokenType::Eof) | None
+            ) {
+                break;
             }
-            
+
             lines.push(self.line());
         }
-        
+
         Block { lines }
     }
 
@@ -320,8 +384,14 @@ impl<'a> Parser<'a> {
                 TokenType::Kw(Kw::Function) => self.function_def(),
                 TokenType::Kw(Kw::Return) => self.return_statement(),
                 TokenType::Kw(Kw::Fail) => self.fail_statement(),
-                TokenType::Kw(Kw::Break) => { self.next(); LineType::Break }
-                TokenType::Kw(Kw::Continue) => { self.next(); LineType::Continue }
+                TokenType::Kw(Kw::Break) => {
+                    self.next();
+                    LineType::Break
+                }
+                TokenType::Kw(Kw::Continue) => {
+                    self.next();
+                    LineType::Continue
+                }
                 TokenType::Literal(Literal::Var(_)) => {
                     if let Some(next_token) = self.tokens.get(self.position + 1) {
                         if matches!(next_token.token_type, TokenType::Assign(_)) {
@@ -332,30 +402,36 @@ impl<'a> Parser<'a> {
                     } else {
                         LineType::Call(self.expression())
                     }
-                },
+                }
                 _ => {
                     let token = token.clone();
-                    self.next(); 
-                    self.panic(&format!("Unexpected token: {}", token.display()), Some(self.current_position()));
+                    self.next();
+                    self.panic(
+                        &format!("Unexpected token: {}", token.display()),
+                        Some(self.current_position()),
+                    );
                     LineType::Noop
-                },
+                }
             }
         }
-        
-        Line { line_type, position: pos }
+
+        Line {
+            line_type,
+            position: pos,
+        }
     }
 
     fn reassign(&mut self) -> LineType {
         let name = self.variable();
         let pos = self.current_position();
-        
+
         match self.current() {
             Some(TokenType::Assign(Assign::To)) => {
                 self.next();
                 let value = self.expression();
                 LineType::Reassign { name, value }
             }
-            
+
             Some(TokenType::Assign(Assign::AddEq)) => {
                 self.next();
                 let right = self.expression();
@@ -363,7 +439,7 @@ impl<'a> Parser<'a> {
                 let value = self.compound_assign(&name, Op::Add, right, pos);
                 LineType::Reassign { name, value }
             }
-            
+
             Some(TokenType::Assign(Assign::MinusEq)) => {
                 self.next();
                 let right = self.expression();
@@ -371,30 +447,39 @@ impl<'a> Parser<'a> {
                 let value = self.compound_assign(&name, Op::Subtract, right, pos);
                 LineType::Reassign { name, value }
             }
-            
+
             Some(TokenType::Assign(Assign::PlusOne)) => {
                 self.next();
                 // x++ becomes x = x + 1
-                let one = Expr { expr_type: ExprType::Integer(1), position: pos.clone() };
+                let one = Expr {
+                    expr_type: ExprType::Integer(1),
+                    position: pos.clone(),
+                };
                 let value = self.compound_assign(&name, Op::Add, one, pos);
                 LineType::Reassign { name, value }
             }
-            
+
             Some(TokenType::Assign(Assign::MinusOne)) => {
                 self.next();
                 // x-- becomes x = x - 1
-                let one = Expr { expr_type: ExprType::Integer(1), position: pos.clone() };
+                let one = Expr {
+                    expr_type: ExprType::Integer(1),
+                    position: pos.clone(),
+                };
                 let value = self.compound_assign(&name, Op::Subtract, one, pos);
                 LineType::Reassign { name, value }
             }
-            
+
             _ => {
-                self.panic("Expected assignment operator after variable name", Some(self.current_position()));
+                self.panic(
+                    "Expected assignment operator after variable name",
+                    Some(self.current_position()),
+                );
                 LineType::Noop
             }
         }
     }
-    
+
     fn compound_assign(&self, name: &str, op: Op, right: Expr, pos: Position) -> Expr {
         let var_expr = Expr {
             expr_type: ExprType::Var(name.to_string()),
@@ -412,7 +497,7 @@ impl<'a> Parser<'a> {
 
     fn import_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Use));
-        let module = self.variable();  // "math"
+        let module = self.variable(); // "math"
         self.consume(TokenType::Delim(Delim::Colon));
         let items = self.comma_list(|parser| {
             let name = parser.variable();
@@ -431,99 +516,124 @@ impl<'a> Parser<'a> {
         let var = self.variable();
 
         if !self.consume_if(TokenType::Kw(Kw::In)) {
-            self.panic("Expected 'in' after for variable", Some(self.current_position()));
+            self.panic(
+                "Expected 'in' after for variable",
+                Some(self.current_position()),
+            );
             return LineType::Noop;
         }
 
         let iterable = self.expression();
         let body = self.curly_block();
-        LineType::For { var, iterable, body }
+        LineType::For {
+            var,
+            iterable,
+            body,
+        }
     }
 
     fn function_def(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Function));
-        
+
         // funksjon?
         let failable = self.consume_if(TokenType::Delim(Delim::Question));
-        
+
         // test
         let name = self.variable();
-    
+
         // (
         if !self.consume_if(TokenType::Delim(Delim::LeftParen)) {
-            self.panic("Expected '(' after function name", Some(self.current_position()));
+            self.panic(
+                "Expected '(' after function name",
+                Some(self.current_position()),
+            );
             return LineType::Noop;
         }
-    
+
         // x: Integer, y: String
         let params = self.parameter_list();
-    
+
         // )
         if !self.consume_if(TokenType::Delim(Delim::RightParen)) {
-            self.panic("Expected ')' after parameters", Some(self.current_position()));
+            self.panic(
+                "Expected ')' after parameters",
+                Some(self.current_position()),
+            );
             return LineType::Noop;
         }
-    
+
         // gir/-> Type
         let (return_type, error_type) = if self.consume_if(TokenType::Delim(Delim::Arrow)) {
             let ret_type = Some(self.variable());
-            
+
             // or/? -> Error
-            let err_type = if self.consume_if(TokenType::Op(Op::Or)) {
-                Some(self.variable())
-            } else if self.consume_if(TokenType::Delim(Delim::Question)) {
+            let err_type = if self.consume_if(TokenType::Op(Op::Or))
+                || self.consume_if(TokenType::Delim(Delim::Question))
+            {
                 Some(self.variable())
             } else {
                 None
             };
-            
+
             (ret_type, err_type)
         } else {
             (None, None)
         };
-    
+
         let body = self.curly_block();
-        LineType::FunctionDef { name, params, return_type, error_type, failable, body }
+        LineType::FunctionDef {
+            name,
+            params,
+            return_type,
+            error_type,
+            failable,
+            body,
+        }
     }
 
     // todo
     fn parameter_list(&mut self) -> Vec<Parameter> {
         let mut params = Vec::new();
-    
-        while !matches!(self.current(), 
-            Some(TokenType::Delim(Delim::RightParen)) | 
-            Some(TokenType::Delim(Delim::LeftCurly)) | 
-            None
+
+        while !matches!(
+            self.current(),
+            Some(TokenType::Delim(Delim::RightParen))
+                | Some(TokenType::Delim(Delim::LeftCurly))
+                | None
         ) {
             let param_name = self.variable();
-            
+
             // Check for optional type annotation: param: Type
             let param_type = if self.consume_if(TokenType::Delim(Delim::Colon)) {
                 Some(self.variable())
             } else {
                 None
             };
-            
-            params.push(Parameter { name: param_name, param_type });
-            
+
+            params.push(Parameter {
+                name: param_name,
+                param_type,
+            });
+
             if self.consume_if(TokenType::Delim(Delim::Comma)) {
                 continue;
             } else {
                 break;
             }
         }
-        
+
         params
     }
-    
+
     fn return_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Return));
-        
-        let value = if matches!(self.current(),
-            Some(TokenType::Delim(Delim::Semicolon)) | 
-            Some(TokenType::Delim(Delim::RightCurly)) | 
-            Some(TokenType::Eof) |
-            None
+
+        let value = if matches!(
+            self.current(),
+            Some(TokenType::Delim(Delim::Semicolon))
+                | Some(TokenType::Delim(Delim::RightCurly))
+                | Some(TokenType::Eof)
+                | None
         ) {
             Expr {
                 expr_type: ExprType::Null,
@@ -532,18 +642,19 @@ impl<'a> Parser<'a> {
         } else {
             self.expression()
         };
-        
+
         LineType::Return { value }
     }
 
     fn fail_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Fail));
-        
-        let value = if matches!(self.current(),
-            Some(TokenType::Delim(Delim::Semicolon)) | 
-            Some(TokenType::Delim(Delim::RightCurly)) | 
-            Some(TokenType::Eof) |
-            None
+
+        let value = if matches!(
+            self.current(),
+            Some(TokenType::Delim(Delim::Semicolon))
+                | Some(TokenType::Delim(Delim::RightCurly))
+                | Some(TokenType::Eof)
+                | None
         ) {
             Expr {
                 expr_type: ExprType::String("Function failed".to_string()),
@@ -552,15 +663,18 @@ impl<'a> Parser<'a> {
         } else {
             self.expression()
         };
-        
+
         LineType::Fail { value }
     }
 
     fn while_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::While));
-        
+
         let condition = if self.current() == Some(&TokenType::Delim(Delim::LeftCurly)) {
-            self.panic("Missing condition in while loop, assuming 'true'", Some(self.current_position()));
+            self.panic(
+                "Missing condition in while loop, assuming 'true'",
+                Some(self.current_position()),
+            );
             Expr {
                 expr_type: ExprType::Bool(Bool::True),
                 position: self.current_position(),
@@ -575,7 +689,7 @@ impl<'a> Parser<'a> {
 
     fn if_statement(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::If));
-        
+
         let condition = if self.current() == Some(&TokenType::Delim(Delim::LeftCurly)) {
             self.panic("Expected condition.", Some(self.current_position()));
             Expr {
@@ -587,35 +701,46 @@ impl<'a> Parser<'a> {
         };
 
         let then_block = self.curly_block();
-        
+
         let else_block = if self.consume_if(TokenType::Kw(Kw::Else)) {
             Some(self.curly_block())
         } else {
             None
         };
-        
-        LineType::If { condition, then_block, else_block }
+
+        LineType::If {
+            condition,
+            then_block,
+            else_block,
+        }
     }
 
     // assigns the value to the variable
     fn assign(&mut self) -> LineType {
         self.consume(TokenType::Kw(Kw::Set));
         let name = self.variable();
-    
+
         // Check for optional type annotation: sett x: Type = value
         let type_name = if self.consume_if(TokenType::Delim(Delim::Colon)) {
-            Some(self.variable())  // Parse type name as identifier
+            Some(self.variable()) // Parse type name as identifier
         } else {
             None
         };
-    
+
         if !self.consume_if(TokenType::Assign(Assign::To)) {
-            self.panic("Expected '=' after variable name", Some(self.current_position()));
+            self.panic(
+                "Expected '=' after variable name",
+                Some(self.current_position()),
+            );
             return LineType::Noop;
         }
-    
+
         let value = self.expression();
-        LineType::Declare { name, type_name, value }
+        LineType::Declare {
+            name,
+            type_name,
+            value,
+        }
     }
 
     // precedence (low to high): OR -> AND -> Unary -> EQs -> Additive -> Multiplicative -> Atomic
@@ -626,15 +751,17 @@ impl<'a> Parser<'a> {
     // magic, dont worry about it
     fn binary(&mut self, mut next_level: impl FnMut(&mut Self) -> Expr, ops: &[Op]) -> Expr {
         let mut left = next_level(self);
-        
+
         while let Some(TokenType::Op(op)) = self.current() {
-            if !ops.contains(op) { break }
-            
+            if !ops.contains(op) {
+                break;
+            }
+
             let pos = self.current_position();
             let op = op.clone();
             self.next();
             let right = next_level(self);
-            
+
             left = Expr {
                 expr_type: ExprType::Calc {
                     left: Box::new(left),
@@ -644,7 +771,7 @@ impl<'a> Parser<'a> {
                 position: pos,
             };
         }
-        
+
         left
     }
 
@@ -658,7 +785,7 @@ impl<'a> Parser<'a> {
 
     fn unary(&mut self) -> Expr {
         let pos = self.current_position();
-        
+
         let expr_type = match self.current() {
             Some(TokenType::Op(Op::Not)) => {
                 self.next();
@@ -666,27 +793,36 @@ impl<'a> Parser<'a> {
                 ExprType::Calc {
                     left: Box::new(expr),
                     op: Op::Not,
-                    right: Box::new(Expr { expr_type: ExprType::Null, position: pos.clone() }),
+                    right: Box::new(Expr {
+                        expr_type: ExprType::Null,
+                        position: pos.clone(),
+                    }),
                 }
             }
             Some(TokenType::Op(Op::Subtract)) => {
                 self.next();
                 let expr = self.unary();
                 ExprType::Calc {
-                    left: Box::new(Expr { expr_type: ExprType::Null, position: pos.clone() }),
+                    left: Box::new(Expr {
+                        expr_type: ExprType::Null,
+                        position: pos.clone(),
+                    }),
                     op: Op::Subtract,
                     right: Box::new(expr),
                 }
             }
             _ => return self.comparison(),
         };
-    
-        Expr { expr_type, position: pos }
+
+        Expr {
+            expr_type,
+            position: pos,
+        }
     }
 
     fn comparison(&mut self) -> Expr {
         let mut left = self.addition();
-        
+
         while let Some(TokenType::Comp(comp)) = self.current() {
             let pos = self.current_position();
             let comp = comp.clone();
@@ -701,7 +837,7 @@ impl<'a> Parser<'a> {
                 position: pos,
             };
         }
-        
+
         left
     }
 
@@ -721,7 +857,7 @@ impl<'a> Parser<'a> {
             return Expr {
                 expr_type: ExprType::Null,
                 position: pos,
-            }
+            };
         };
 
         let expr_type = match token {
@@ -735,18 +871,21 @@ impl<'a> Parser<'a> {
                 self.next();
 
                 if self.current() == Some(&TokenType::Delim(Delim::Dot)) {
-                    let next = self.tokens.get(self.position + 1).map(|t| &t.token_type).clone();
+                    let next = self.tokens.get(self.position + 1).map(|t| &t.token_type);
                     if let Some(TokenType::Literal(Literal::Number(decimal_part))) = next {
                         let decimal = *decimal_part;
                         self.next();
                         self.next();
-                        
+
                         // Convert decimal part (e.g., 5 becomes 0.5, 25 becomes 0.25)
                         let decimal_places = decimal.to_string().len() as f64;
                         let mut value = value as f64;
                         value += decimal as f64 / 10_f64.powf(decimal_places);
-                        
-                        return Expr { expr_type: ExprType::Float(value), position: pos };
+
+                        return Expr {
+                            expr_type: ExprType::Float(value),
+                            position: pos,
+                        };
                     }
                 }
 
@@ -760,7 +899,7 @@ impl<'a> Parser<'a> {
             TokenType::Literal(Literal::Var(name)) => {
                 let name = name.clone();
                 self.next();
-                
+
                 // function
                 if self.current() == Some(&TokenType::Delim(Delim::LeftParen)) {
                     if self.current() == Some(&TokenType::Delim(Delim::LeftParen)) {
@@ -819,13 +958,19 @@ impl<'a> Parser<'a> {
                                 key
                             }
                             _ => {
-                                parser.diag.error("Expected string or identifier as map key", Some(parser.current_position()));
+                                parser.diag.error(
+                                    "Expected string or identifier as map key",
+                                    Some(parser.current_position()),
+                                );
                                 return None;
                             }
                         };
-                        
+
                         if !parser.consume(TokenType::Delim(Delim::Colon)) {
-                            parser.diag.error("Expected ':' after map key", Some(parser.current_position()));
+                            parser.diag.error(
+                                "Expected ':' after map key",
+                                Some(parser.current_position()),
+                            );
                             return None;
                         }
                         let value = parser.expression();
@@ -834,18 +979,24 @@ impl<'a> Parser<'a> {
                     self.consume(TokenType::Delim(Delim::RightCurly));
                     pairs
                 };
-    
+
                 ExprType::Map(pairs)
             }
             _ => {
-                self.panic(&format!("Expected expression, found {}", token.display()), Some(pos.clone()));
+                self.panic(
+                    &format!("Expected expression, found {}", token.display()),
+                    Some(pos.clone()),
+                );
                 self.next(); // bad token
                 ExprType::Null
             }
         };
 
         // indexing
-        let mut expr = Expr { expr_type, position: pos };
+        let mut expr = Expr {
+            expr_type,
+            position: pos,
+        };
         while self.consume_if(TokenType::Delim(Delim::LeftSquare)) {
             let index = self.expression();
             self.consume(TokenType::Delim(Delim::RightSquare));
@@ -862,7 +1013,7 @@ impl<'a> Parser<'a> {
         if self.current() == Some(&TokenType::Kw(Kw::Catch)) {
             let catch_pos = self.current_position();
             self.next();
-            
+
             let error_var = if matches!(self.current(), Some(TokenType::Literal(Literal::Var(_)))) {
                 if let Some(next_token) = self.tokens.get(self.position + 1) {
                     if next_token.token_type == TokenType::Delim(Delim::LeftCurly) {
@@ -876,7 +1027,7 @@ impl<'a> Parser<'a> {
             } else {
                 None
             };
-            
+
             let body = self.curly_block();
             expr = Expr {
                 expr_type: ExprType::OrHandle {

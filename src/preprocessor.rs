@@ -1,6 +1,6 @@
-use std::collections::VecDeque;
-use crate::tokens::*;
 use crate::error::*;
+use crate::tokens::*;
+use std::collections::VecDeque;
 
 // this performs BOTH natural language for comparisons -> neat (x > y) && !(x == y)
 // and it does automatic semicolon insertion! a semicolon will never be inside a comparison sequence.
@@ -18,23 +18,24 @@ fn check_semicolon(prev_token: &Token, current_token: &Token) -> bool {
 
     // if last token can end a statement
     match &prev_token.token_type {
-        TokenType::Literal(_) => {},
-        TokenType::Kw(Kw::Break) | TokenType::Kw(Kw::Continue) => {},
-        TokenType::Delim(Delim::RightParen | Delim::RightSquare | Delim::RightCurly) => {},
-        TokenType::Assign(Assign::PlusOne | Assign::MinusOne) => {},
-        TokenType::Kw(Kw::Return) => {},
+        TokenType::Literal(_) => {}
+        TokenType::Kw(Kw::Break) | TokenType::Kw(Kw::Continue) => {}
+        TokenType::Delim(Delim::RightParen | Delim::RightSquare | Delim::RightCurly) => {}
+        TokenType::Assign(Assign::PlusOne | Assign::MinusOne) => {}
+        TokenType::Kw(Kw::Return) => {}
         _ => return false,
     };
 
     // if the new token indicates new statement
-    if matches!(current_token.token_type,
-        TokenType::Op(_) |
-        TokenType::Comp(_) |
-        TokenType::Delim(Delim::LeftParen | Delim::LeftSquare | Delim::Comma | Delim::Dot) |
-        TokenType::Assign(Assign::To | Assign::AddEq | Assign::MinusEq) |
-        TokenType::Kw(Kw::Else)
+    if matches!(
+        current_token.token_type,
+        TokenType::Op(_)
+            | TokenType::Comp(_)
+            | TokenType::Delim(Delim::LeftParen | Delim::LeftSquare | Delim::Comma | Delim::Dot)
+            | TokenType::Assign(Assign::To | Assign::AddEq | Assign::MinusEq)
+            | TokenType::Kw(Kw::Else)
     ) {
-        return false
+        return false;
     }
 
     true
@@ -56,28 +57,32 @@ pub struct Preprocessor {
 
 impl Preprocessor {
     pub fn new(tokens: Vec<Token>) -> Self {
-        Self { tokens: tokens.into(), output: Vec::new(), last_token: None }
+        Self {
+            tokens: tokens.into(),
+            output: Vec::new(),
+            last_token: None,
+        }
     }
 
     // words that can be used in comparisons
     fn is_comparative(&self, token: &Token) -> bool {
-        matches!(&token.token_type, 
-            TokenType::Op(Op::And) | TokenType::Op(Op::Or) | TokenType::Op(Op::Not) |
-            TokenType::Literal(_) | TokenType::Comp(_) | TokenType::CompWord(_)
+        matches!(
+            &token.token_type,
+            TokenType::Op(Op::And)
+                | TokenType::Op(Op::Or)
+                | TokenType::Op(Op::Not)
+                | TokenType::Literal(_)
+                | TokenType::Comp(_)
+                | TokenType::CompWord(_)
         )
     }
 
     fn consume(&mut self) -> Option<Token> {
-        if let Some(token) = self.tokens.pop_front() {
-            Some(token)
-        } else {
-            None
-        }
+        self.tokens.pop_front()
     }
-    
+
     fn process(&mut self, diag: &mut DiagList) -> Vec<Token> {
         while let Some(_front) = self.tokens.front() {
-
             if self.is_comparison_chain() {
                 self.comparison_chain(diag);
             } else {
@@ -88,7 +93,10 @@ impl Preprocessor {
                     if check_semicolon(last_token, &token) {
                         self.output.push(Token {
                             token_type: TokenType::Delim(Delim::Semicolon),
-                            position: Position { line: token.position.line, column: 1 },
+                            position: Position {
+                                line: token.position.line,
+                                column: 1,
+                            },
                         });
                     }
                 }
@@ -101,22 +109,24 @@ impl Preprocessor {
         self.output.clone()
     }
 
-    fn comparison_chain(&mut self, diag: &mut DiagList) -> () {
+    fn comparison_chain(&mut self, diag: &mut DiagList) {
         let mut groups = Vec::new();
         let mut current_group: Vec<Token> = Vec::new();
         let mut last_subject: Option<Token> = None;
 
         while let Some(front) = self.tokens.front() {
-            
             if !self.is_comparative(front) {
-                break
+                break;
             }
 
             // if it starts with a connector followed by parentheses, break the chain
-            if matches!(front.token_type, TokenType::Op(Op::And) | TokenType::Op(Op::Or)) {
+            if matches!(
+                front.token_type,
+                TokenType::Op(Op::And) | TokenType::Op(Op::Or)
+            ) {
                 if let Some(next_token) = self.tokens.get(1) {
                     if next_token.token_type == TokenType::Delim(Delim::LeftParen) {
-                        break
+                        break;
                     }
                 }
             }
@@ -124,19 +134,22 @@ impl Preprocessor {
             let token = self.consume().unwrap();
 
             // make new groups at literals followed by and/or
-            if matches!(token.token_type, TokenType::Op(Op::And) | TokenType::Op(Op::Or)) {
+            if matches!(
+                token.token_type,
+                TokenType::Op(Op::And) | TokenType::Op(Op::Or)
+            ) {
                 if let Some(last) = current_group.last() {
                     if matches!(last.token_type, TokenType::Literal(_)) {
                         groups.push(current_group);
-                        current_group = vec![token]; 
-                        continue
+                        current_group = vec![token];
+                        continue;
                     }
                 }
             }
-            
+
             current_group.push(token);
         }
-        
+
         if !current_group.is_empty() {
             groups.push(current_group);
         }
@@ -148,22 +161,34 @@ impl Preprocessor {
         }
     }
 
-    fn group(&mut self, mut group: Vec<Token>, last_subject: &mut Option<Token>, is_first_group: bool, diag: &mut DiagList) {
+    fn group(
+        &mut self,
+        mut group: Vec<Token>,
+        last_subject: &mut Option<Token>,
+        is_first_group: bool,
+        diag: &mut DiagList,
+    ) {
         let first = group[0].clone();
         let group_pos = first.position.clone();
-        
+
         // take out the and/or
         let mut connector = None;
-        if !is_first_group && matches!(first.token_type, TokenType::Op(Op::And) | TokenType::Op(Op::Or)) {
+        if !is_first_group
+            && matches!(
+                first.token_type,
+                TokenType::Op(Op::And) | TokenType::Op(Op::Or)
+            )
+        {
             connector = Some(group.remove(0))
         };
-    
+
         // count and remove initial NOTs
-        let not_count = group.iter()
+        let not_count = group
+            .iter()
             .take_while(|t| t.token_type == TokenType::Op(Op::Not))
             .count();
         group.drain(..not_count);
-    
+
         // get subject, either the first literal or the last subject
         let subject = if matches!(group[0].token_type, TokenType::Literal(_)) {
             let subject = group[0].clone();
@@ -172,52 +197,67 @@ impl Preprocessor {
         } else if let Some(subject) = last_subject {
             subject.clone()
         } else {
-            diag.error("No subject for comparison found in group", Some(group_pos.clone()));
-            return
+            diag.error(
+                "No subject for comparison found in group",
+                Some(group_pos.clone()),
+            );
+            return;
         };
-    
+
         // check if there is an is and/or comparison word
-        let (has_is, has_comp) = group.iter().fold((false, false), |(is, comp), token| {
-            match &token.token_type {
-                TokenType::CompWord(CompWord::Is) => (true, comp),
-                TokenType::Comp(_) => (is, true),
-                _ => (is, comp),
-            }
-        });
-        
+        let (has_is, has_comp) =
+            group.iter().fold((false, false), |(is, comp), token| {
+                match &token.token_type {
+                    TokenType::CompWord(CompWord::Is) => (true, comp),
+                    TokenType::Comp(_) => (is, true),
+                    _ => (is, comp),
+                }
+            });
+
         // remove "than" and "is" if it's alone
-        group.retain(|token| 
-            token.token_type != TokenType::CompWord(CompWord::Than) 
-            && !(has_is && has_comp && token.token_type == TokenType::CompWord(CompWord::Is))
-        );
+        group.retain(|token| {
+            token.token_type != TokenType::CompWord(CompWord::Than)
+                && !(has_is && has_comp && token.token_type == TokenType::CompWord(CompWord::Is))
+        });
 
         // convert all remaining "is" to equals
-        group.iter_mut()
+        group
+            .iter_mut()
             .filter(|token| token.token_type == TokenType::CompWord(CompWord::Is))
             .for_each(|token| token.token_type = TokenType::Comp(Comp::Equals));
-        
+
         // turn the comparisons in the group into individual comparisons
         let comparisons = self.group_comparisons(group, &subject, diag);
-    
+
         // add group to output
         if !comparisons.is_empty() {
             self.add_group(connector, not_count, comparisons, diag);
         }
     }
 
-    fn group_comparisons(&self, group: Vec<Token>, subject: &Token, diag: &mut DiagList) -> Vec<Comparison> {
-        let tokens = if group.first()
-            .map_or(false, |token| matches!(token.token_type, TokenType::Literal(_)) && token.token_type == subject.token_type) {
+    fn group_comparisons(
+        &self,
+        group: Vec<Token>,
+        subject: &Token,
+        diag: &mut DiagList,
+    ) -> Vec<Comparison> {
+        let tokens = if group.first().is_some_and(|token| {
+            matches!(token.token_type, TokenType::Literal(_))
+                && token.token_type == subject.token_type
+        }) {
             &group[1..]
         } else {
             &group[..]
         };
 
-        let comparisons = tokens
+        tokens
             .split(|t| matches!(t.token_type, TokenType::Op(Op::Or) | TokenType::Op(Op::And)))
             .filter_map(|comp_tokens| {
                 if comp_tokens.is_empty() {
-                    diag.warn("Empty comparison found, skipping", Some(subject.position.clone()));
+                    diag.warn(
+                        "Empty comparison found, skipping",
+                        Some(subject.position.clone()),
+                    );
                     return None;
                 }
 
@@ -231,20 +271,25 @@ impl Preprocessor {
                             _ => {}
                         }
                         (not_count, comp, obj)
-                    }
+                    },
                 );
 
                 let comparator = match comparator {
                     Some(comp) => comp,
                     None => {
-                        diag.warn("Comparison missing operator, skipping", Some(subject.position.clone()));
+                        diag.warn(
+                            "Comparison missing operator, skipping",
+                            Some(subject.position.clone()),
+                        );
                         return None;
                     }
                 };
-            
+
                 // get last literal if no object was found
                 let object = object.or_else(|| {
-                    group.iter().rev()
+                    group
+                        .iter()
+                        .rev()
                         .find(|t| matches!(t.token_type, TokenType::Literal(_)))
                         .cloned()
                 });
@@ -252,25 +297,31 @@ impl Preprocessor {
                 let object = match object {
                     Some(object) => object,
                     None => {
-                        diag.warn("Comparison missing object to compare with, skipping", Some(subject.position.clone()));
+                        diag.warn(
+                            "Comparison missing object to compare with, skipping",
+                            Some(subject.position.clone()),
+                        );
                         return None;
                     }
                 };
 
                 Some(Comparison {
                     subject: subject.clone(),
-                    comparator: comparator,
+                    comparator,
                     object,
                     negated: not_count % 2 != 0,
                 })
             })
-            .collect();
-    
-        comparisons
+            .collect()
     }
 
-    fn add_group(&mut self, connector: Option<Token>, not_count: usize, comparisons: Vec<Comparison>, _: &mut DiagList) { 
-
+    fn add_group(
+        &mut self,
+        connector: Option<Token>,
+        not_count: usize,
+        comparisons: Vec<Comparison>,
+        _: &mut DiagList,
+    ) {
         // connector (and/or)
         if let Some(connector) = connector {
             self.output.push(connector);
@@ -350,23 +401,23 @@ impl Preprocessor {
     fn is_comparison_chain(&self) -> bool {
         let mut has_comp = false;
         let mut has_literal = false;
-        
+
         for token in &self.tokens {
             if !self.is_comparative(token) {
                 break;
             }
-            
+
             match &token.token_type {
                 TokenType::Comp(_) | TokenType::CompWord(CompWord::Is) => has_comp = true,
                 TokenType::Literal(_) => has_literal = true,
                 _ => {}
             }
-            
+
             if has_comp && has_literal {
                 return true;
             }
         }
-        
+
         false
     }
 }

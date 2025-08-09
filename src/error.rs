@@ -1,5 +1,5 @@
-use colored::*;
 use crate::tokens::Position;
+use colored::*;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum DiagnosticLevel {
@@ -77,19 +77,18 @@ impl DiagList {
 
     pub fn show(&self, source: &str) -> String {
         let mut diagnostics = self.diagnostics.clone();
-        diagnostics.sort_by(|a, b| {
-            match (&a.position, &b.position) {
-                (Some(pos_a), Some(pos_b)) => {
-                    pos_a.line.cmp(&pos_b.line)
-                        .then(pos_a.column.cmp(&pos_b.column))
-                }
-                (Some(_), None) => std::cmp::Ordering::Less,
-                (None, Some(_)) => std::cmp::Ordering::Greater,
-                (None, None) => std::cmp::Ordering::Equal,
-            }
+        diagnostics.sort_by(|a, b| match (&a.position, &b.position) {
+            (Some(pos_a), Some(pos_b)) => pos_a
+                .line
+                .cmp(&pos_b.line)
+                .then(pos_a.column.cmp(&pos_b.column)),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => std::cmp::Ordering::Equal,
         });
 
-        diagnostics.iter()
+        diagnostics
+            .iter()
             .map(|d| d.show(source))
             .collect::<Vec<String>>()
             .join("\n")
@@ -104,7 +103,9 @@ impl DiagList {
     }
 
     pub fn has_errors(&self) -> bool {
-        self.diagnostics.iter().any(|d| matches!(d.level, DiagnosticLevel::Error))
+        self.diagnostics
+            .iter()
+            .any(|d| matches!(d.level, DiagnosticLevel::Error))
     }
 
     pub fn check_errors(&self, source: &str) -> Result<(), String> {
@@ -116,22 +117,29 @@ impl DiagList {
     }
 }
 
-fn show_diagnostic(error_type: &str, message: &str, position: &Position, source: &str, color: Color) -> String {
+fn show_diagnostic(
+    error_type: &str,
+    message: &str,
+    position: &Position,
+    source: &str,
+    color: Color,
+) -> String {
     let lines: Vec<&str> = source.lines().collect();
     let line_idx = position.line.saturating_sub(1);
-    
+
     if line_idx >= lines.len() {
-        return format!("{} at {}:{}: {}", 
-            error_type.red().bold(), 
-            position.line, 
-            position.column, 
+        return format!(
+            "{} at {}:{}: {}",
+            error_type.red().bold(),
+            position.line,
+            position.column,
             message
         );
     }
-    
+
     let line = lines[line_idx];
     let col = position.column.saturating_sub(1);
-    
+
     format!(
         "{} at {}:{}: {}\n{} | {}\n{} | {}{}",
         error_type.color(color).bold(),

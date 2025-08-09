@@ -7,17 +7,23 @@ default-run = "norse"
 [[bin]]
 name = "highlight"
 path = "src/highlighting.rs"
+required-features = ["highlight"]
 
 [[bin]]
 name = "lsp"
 path = "src/lsp.rs"
+required-features = ["lsp"]
 
 [[bin]]
 name = "norse"
 path = "src/main.rs"
 
+[features]
+lsp = ["tower-lsp", "tokio"]
+highlight = []
+
 [dependencies]
 colored = "3.0.0"
 serde_json = "1.0"
-tower-lsp = "0.20"
-tokio = { version = "1", features = ["full"] }
+tower-lsp = { version = "0.20", optional = true }
+tokio = { version = "1", features = ["full"], optional = true }

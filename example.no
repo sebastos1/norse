@@ -1,0 +1,60 @@
+// variables
+sett x = 10
+sett name = "Test"
+print("Hello " + name)
+
+// comparison
+hvis x < 5 {
+    print("x is big")
+}
+
+hvis x > 5 && x < 15 {
+    print("x is between 5 and 15")
+}
+
+// arrays
+sett items = [1, 2, 3]
+for item i items {
+    print("Item: " + item)
+}
+
+// function
+funksjon greet(n: String) -> String {
+    returner "Hi " + n
+}
+
+print(greet("World"))
+
+// errors
+funksjon? divide(a: Integer, b: Integer) -> Float {
+    hvis b == 0 {
+        feil "Division by zero"
+    }
+    returner a / b
+}
+
+sett result = divide(10, 2) fang error {
+    print("Error: " + error)
+    returner 0
+}
+print("Result: " + result)
+
+// incrementing
+x++
+print("x after increment: " + x)
+
+// maps
+sett person = {"name": "Ole", "age": 25}
+print("Name: " + person["name"])
+
+// multiple conditions
+hvis name == "Test" || name == "Demo" {
+    print("Valid test name")
+}
+
+// while
+sett h = 0
+mens h < 3 {
+    print("Loop: " + h)
+    h++
+}

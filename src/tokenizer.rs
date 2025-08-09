@@ -3,15 +3,14 @@ use crate::error::*;
 
 pub fn tokenize(input: &str, diag: &mut DiagList) -> Vec<Token> {
     let mut tokenizer = Tokenizer::new(input, diag);
-    let mut tokens = Vec::new();
-    loop {
+    std::iter::from_fn(|| {
         let (token_type, position) = tokenizer.read_token();
         if token_type == TokenType::Eof {
-            break
+            None
+        } else {
+            Some(Token { token_type, position })
         }
-        tokens.push(Token { token_type, position, });
-    }
-    tokens
+    }).collect()
 }
 
 struct Tokenizer<'a> {

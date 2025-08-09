@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Position {
     pub line: usize,
@@ -195,8 +193,8 @@ impl TokenType {
     }
 }
 
-pub fn token_map() -> HashMap<&'static str, TokenType> {
-    let mut map = HashMap::new();
+pub fn token_map() -> std::collections::HashMap<&'static str, TokenType> {
+    let mut map = std::collections::HashMap::new();
 
     map.extend(Op::aliases());
     map.extend(Comp::aliases());
@@ -220,7 +218,7 @@ pub trait TokenMapping {
             .map(|(aliases, _)| aliases[0])
             .unwrap()
     }
-    
+
     fn aliases() -> Vec<(&'static str, TokenType)> where Self: Sized + Into<TokenType> + Clone {
         Self::mappings()
             .into_iter()

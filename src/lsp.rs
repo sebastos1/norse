@@ -1,4 +1,3 @@
-#![allow(unused)]
 mod error;
 mod parser;
 mod tokens; 
@@ -75,7 +74,7 @@ impl LSP {
                     error::DiagnosticLevel::Warning => DiagnosticSeverity::WARNING,
                 }),
                 message: diag.message,
-                source: Some("norwegian".to_string()),
+                source: Some("norsk".to_string()),
                 ..Default::default()
             })
         }).collect()

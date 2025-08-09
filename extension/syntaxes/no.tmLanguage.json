@@ -19,6 +19,12 @@
     },
     {
       "include": "#operators"
+    },
+    {
+      "include": "#variables"
+    },
+    {
+      "include": "#logical_operators"
     }
   ],
   "repository": {
@@ -43,6 +49,14 @@
         {
           "match": "\\b(sett|hvis|ellers|mens|for|i|fn|funksjon|returner|bryt|fortsett|bruk|som|feil|fang)\\b",
           "name": "keyword.control.no"
+        }
+      ]
+    },
+    "logical_operators": {
+      "patterns": [
+        {
+          "match": "\\b(er|enn)\\b",
+          "name": "keyword.operator.logical.no"
         }
       ]
     },
@@ -80,6 +94,14 @@
           "begin": "\"",
           "end": "\"",
           "name": "string.quoted.double.no"
+        }
+      ]
+    },
+    "variables": {
+      "patterns": [
+        {
+          "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b",
+          "name": "variable.other.no"
         }
       ]
     }

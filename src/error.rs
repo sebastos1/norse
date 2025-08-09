@@ -34,17 +34,11 @@ impl Diagnostic {
         }
     }
 
-    // pub fn with_help(mut self, help: &str) -> Self {
-    //     self.help = Some(help.to_string());
-    //     self
-    // }
-
     pub fn show(&self, source: &str) -> String {
         let (error_type, color) = match self.level {
             DiagnosticLevel::Warning => ("Warning", Color::Yellow),
             DiagnosticLevel::Error => ("Error", Color::Red),
         };
-
 
         match &self.position {
             Some(pos) => {

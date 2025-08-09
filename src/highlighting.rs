@@ -1,4 +1,5 @@
-#![allow(unused)]
+// writes the highlighting file for vsc extensions
+
 use serde_json::{json, to_string_pretty};
 mod tokens;
 use tokens::*;
@@ -27,9 +28,23 @@ fn main() {
             {"include": "#numbers"},
             {"include": "#keywords"},
             {"include": "#booleans"},
-            {"include": "#operators"}
+            {"include": "#operators"},
+            {"include": "#variables"},
+            {"include": "#logical_operators"}
         ],
         "repository": {
+            "variables": {
+                "patterns": [{
+                    "name": "variable.other.no",
+                    "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b"
+                }]
+            },
+            "logical_operators": {
+                "patterns": [{
+                    "name": "keyword.operator.logical.no",
+                    "match": format!("\\b({})\\b", pattern!(CompWord::mappings))
+                }]
+            },
             "comments": {
                 "patterns": [{
                     "name": "comment.line.double-slash.no",

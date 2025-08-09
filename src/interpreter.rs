@@ -1,7 +1,7 @@
-use std::collections::HashMap;
+use crate::error::*;
 use crate::parser::*;
 use crate::tokens::*;
-use crate::error::*;
+use std::collections::HashMap;
 
 pub fn run(diag: &mut DiagList, program: Program) {
     let mut interpreter = crate::interpreter::Interpreter::new(diag);

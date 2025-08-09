@@ -77,46 +77,26 @@ impl Preprocessor {
     
     fn process(&mut self, diag: &mut DiagList) -> Vec<Token> {
         while let Some(_front) = self.tokens.front() {
-            // check if it's the start of a comparison chain
-            let is_chain_start = {
-                let mut has_comp = false;
-                let mut has_literal = false;
-                self.tokens.iter().find(|token| {
-                    if !self.is_comparative(token) {
-                        return true;
-                    }
-                    match &token.token_type {
-                        TokenType::Comp(_) | TokenType::CompWord(CompWord::Is) => has_comp = true,
-                        TokenType::Literal(_) => has_literal = true,
-                        _ => {}
-                    }
-                    has_comp && has_literal
-                });
-                has_comp && has_literal
-            };
 
-            if is_chain_start {
+            if self.is_comparison_chain() {
                 self.comparison_chain(diag);
-                continue
-            }
+            } else {
+                let token = self.consume().unwrap();
 
-            let token = self.consume().unwrap();
-
-
-            // asi
-            if let Some(ref last_token) = self.last_token {
-                if check_semicolon(last_token, &token) {
-                    self.output.push(Token {
-                        token_type: TokenType::Delim(Delim::Semicolon),
-                        position: Position { line: token.position.line, column: 1 },
-                    });
+                // asi
+                if let Some(ref last_token) = self.last_token {
+                    if check_semicolon(last_token, &token) {
+                        self.output.push(Token {
+                            token_type: TokenType::Delim(Delim::Semicolon),
+                            position: Position { line: token.position.line, column: 1 },
+                        });
+                    }
                 }
+
+                self.last_token = Some(token.clone());
+
+                self.output.push(token);
             }
-
-            self.last_token = Some(token.clone());
-
-
-            self.output.push(token);
         }
         self.output.clone()
     }
@@ -365,5 +345,28 @@ impl Preprocessor {
         if let Some(last_added) = self.output.last() {
             self.last_token = Some(last_added.clone());
         }
+    }
+
+    fn is_comparison_chain(&self) -> bool {
+        let mut has_comp = false;
+        let mut has_literal = false;
+        
+        for token in &self.tokens {
+            if !self.is_comparative(token) {
+                break;
+            }
+            
+            match &token.token_type {
+                TokenType::Comp(_) | TokenType::CompWord(CompWord::Is) => has_comp = true,
+                TokenType::Literal(_) => has_literal = true,
+                _ => {}
+            }
+            
+            if has_comp && has_literal {
+                return true;
+            }
+        }
+        
+        false
     }
 }

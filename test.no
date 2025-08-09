@@ -1,7 +1,0 @@
-funksjon abs(num) {
-    hvis num er større enn eller lik 0 {
-        returner num
-    } ellers {
-        returner -num
-    }
-}

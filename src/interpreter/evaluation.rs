@@ -295,6 +295,11 @@ impl<'a> Interpreter<'a> {
             (Value::Float(a), Op::Add, Value::String(b)) => { Value::String(a.to_string() + b) }
             (Value::String(a), Op::Add, Value::Null) => { Value::String(a.to_owned() + "null") }
             (Value::Null, Op::Add, Value::String(b)) => { Value::String("null".to_owned() + b) }
+            (Value::Array(a), Op::Add, Value::Array(b)) => {
+                let mut result = a.clone();
+                result.extend_from_slice(&b);
+                Value::Array(result)
+            }
             _ => {
                 return EvalResult::failure(
                     &format!("Invalid operation: {:?} {:?} {:?}", left, op, right),

@@ -69,5 +69,6 @@ fn main() {
     crate::interpreter::run(&mut diagnostics, program);
     if diagnostics.check_errors(&input).is_err() {
         eprintln!("RUNTIME: {}", diagnostics.show(&input));
+        std::process::exit(1);
     }
 }

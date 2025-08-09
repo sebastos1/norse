@@ -1,7 +1,8 @@
 use super::*;
+use std::io::Write;
 
 impl<'a> Interpreter<'a> {
-    pub(super) fn eval_max(&mut self, args: Vec<Expr>) -> EvalResult {
+    fn eval_max(&mut self, args: Vec<Expr>) -> EvalResult {
         let mut values = Vec::new();
         for arg in args {
             match self.eval_expr(arg) {
@@ -54,6 +55,39 @@ impl<'a> Interpreter<'a> {
                 }
             }
             "max" => self.eval_max(args),
+
+            // clear screen
+            "clear" => {
+                print!("\x1b[2J\x1b[H");
+                EvalResult::success(Value::Null)
+            }
+
+            "cursor_home" => {
+                print!("\x1b[H");
+                std::io::stdout().flush().unwrap();
+                EvalResult::success(Value::Null)
+            }
+
+            "print2" => {
+                if args.is_empty() { return EvalResult::success(Value::Null) }
+                self.eval_expr(args[0].clone()).and_then(|val| {
+                    print!("{}", value_to_string(val));
+                    std::io::stdout().flush().unwrap();
+                    EvalResult::success(Value::Null)
+                })
+            }
+
+            "sleep" => {
+                self.eval_expr(args[0].clone()).and_then(|val| {
+                    if let Some(n) = val.as_number() {
+                        std::thread::sleep(std::time::Duration::from_millis((n * 1000.0) as u64));
+                        EvalResult::success(Value::Null)
+                    } else {
+                        EvalResult::failure("sleep expects a number (seconds)", pos)
+                    }
+                })
+            }
+
             _ => self.eval_user_function(name, args, pos),
         }
     }

@@ -1,0 +1,65 @@
+// newton method sqrt
+funksjon sqrt(x: Float) -> Float {
+    hvis x <= 0.0 { returner 0.0 }
+    
+    sett guess = x / 2.0
+    sett count = 0
+    
+    mens count < 10 {
+        guess = (guess + x / guess) / 2.0
+        count++
+    }
+    
+    returner guess
+}
+
+funksjon abs(x: Float) -> Float {
+    hvis x < 0.0 { returner 0.0 - x }
+    returner x
+}
+
+// quick and dirty sin and tan
+funksjon sin(x: Float) -> Float {
+    sett pi = 3.141592654
+    sett pi2 = 6.283185307
+    
+    mens x >= pi2 { x = x - pi2 }
+    mens x < 0.0 { x = x + pi2 }
+    
+    sett sign = 1.0
+    hvis x > pi {
+        x = x - pi
+        sign = -1.0
+    }
+    
+    hvis x > 1.5708 {
+        x = pi - x
+    }
+    
+    sett x2 = x * x
+    sett x3 = x2 * x
+    sett x5 = x3 * x2
+    sett x7 = x5 * x2
+    
+    returner sign * (x - x3/6.0 + x5/120.0 - x7/5040.0)
+}
+
+funksjon cos(x: Float) -> Float {
+    returner sin(x + 1.57)
+}
+
+funksjon floor(x) -> Integer {
+    sett int_part = 0
+    
+    hvis x >= 0.0 {
+        mens int_part + 1.0 <= x {
+            int_part++
+        }
+    } ellers {
+        mens int_part - 1.0 >= x {
+            int_part--
+        }
+    }
+    
+    returner int_part
+}

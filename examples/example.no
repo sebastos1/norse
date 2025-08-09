@@ -144,30 +144,6 @@ mens fib_count < 8 {
     fib_count++
 }
 
-// prime number checker
-funksjon is_prime(n: Integer) -> Bool {
-    hvis n < 2 {
-        returner falsk
-    }
-    sett div = 2
-    mens div * div <= n {
-        hvis n % div == 0 {
-            returner falsk
-        }
-        div++
-    }
-    returner sant
-}
-
-print("--- Prime numbers up to 20 ---")
-sett check_num = 2
-mens check_num <= 20 {
-    hvis is_prime(check_num) {
-        print(check_num + " is prime")
-    }
-    check_num++
-}
-
 // string manipulation
 funksjon reverse_string(text: String) -> String {
     sett result = ""
@@ -216,3 +192,13 @@ funksjon count_words(sentence: String) -> Integer {
 sett test_sentence = "This is a test sentence"
 print("Sentence: " + test_sentence)
 print("Word count: " + count_words(test_sentence))
+
+bruk math: sqrt, sin, cos, abs
+
+print(sqrt(82.0))
+
+sett numb = [12.0, 13.0, 3.0, -3.0] 
+
+for nume i numb {
+    print("Sin of " + nume + ": " + cos(nume))
+}

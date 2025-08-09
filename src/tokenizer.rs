@@ -121,8 +121,27 @@ impl<'a> Tokenizer<'a> {
                         string_completed = true;
                         break;
                     }
-                    string_value.push(char);
-                    self.next();
+                    
+                    if char == '\\' {
+                        self.next();
+                        if let Some(&escaped_char) = self.current() {
+                            match escaped_char {
+                                'n' => string_value.push('\n'),
+                                't' => string_value.push('\t'),
+                                'r' => string_value.push('\r'),
+                                '\\' => string_value.push('\\'),
+                                '"' => string_value.push('"'),
+                                _ => {
+                                    string_value.push('\\');
+                                    string_value.push(escaped_char);
+                                }
+                            }
+                            self.next();
+                        }
+                    } else {
+                        string_value.push(char);
+                        self.next();
+                    }
                 }
 
                 if !string_completed {
@@ -131,37 +150,6 @@ impl<'a> Tokenizer<'a> {
                 }
                 token_type = TokenType::Literal(Literal::String(string_value));
                 break;
-            }
-
-            // negative numbers
-            if char == '-' {
-                if let Some(&next_char) = self.input.get(self.char_pos + 1) {
-                    if next_char.is_ascii_digit() {
-                        self.next();
-                        let mut var = String::from("-");
-                        
-                        while let Some(&char) = self.current() {
-                            if char.is_ascii_digit() {
-                                var.push(char);
-                                self.next();
-                            } else {
-                                break;
-                            }
-                        }
-                        
-                        match var.parse() {
-                            Ok(num) => token_type = TokenType::Literal(Literal::Number(num)),
-                            Err(_) => {
-                                self.diag.error(
-                                    &format!("Invalid negative number: '{}'", var),
-                                    Some(self.debug_pos.clone()),
-                                );
-                                token_type = TokenType::Literal(Literal::Number(0));
-                            }
-                        }
-                        break;
-                    }
-                }
             }
 
             if char.is_alphanumeric() || char == '_' {

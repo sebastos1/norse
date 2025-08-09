@@ -2,7 +2,7 @@
   "name": "no-lang",
   "displayName": "no-lang",
   "description": "syntax highlighting for no lang and lsp",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "publisher": "sebastos1",
   "repository": "https://github.com/sebastos1/no",
   "engines": {

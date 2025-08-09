@@ -310,7 +310,11 @@ impl<'a> Parser<'a> {
         let then_block = self.curly_block();
 
         let else_block = if self.consume_if(TokenType::Kw(Kw::Else)) {
-            Some(self.curly_block())
+            if self.current() == Some(&TokenType::Kw(Kw::If)) {
+                Some(Block { lines: vec![Line { line_type: self.if_statement(), position: self.current_position() }] })
+            } else {
+                Some(self.curly_block())
+            }
         } else {
             None
         };

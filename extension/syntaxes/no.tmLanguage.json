@@ -47,7 +47,7 @@
     "keywords": {
       "patterns": [
         {
-          "match": "\\b(sett|hvis|ellers|mens|for|i|fn|funksjon|returner|bryt|fortsett|bruk|som|feil|fang)\\b",
+          "match": "\\b(let|sett|if|hvis|else|ellers|while|mens|for|in|i|fn|funksjon|return|returner|break|bryt|continue|fortsett|use|bruk|as|som|error|feil|catch|fang)\\b",
           "name": "keyword.control.no"
         }
       ]

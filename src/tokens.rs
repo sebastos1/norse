@@ -93,21 +93,21 @@ pub enum Kw {
 impl TokenMapping for Kw {
     fn mappings() -> Vec<(Vec<&'static str>, Self)> {
         vec![
-            (vec!["sett"], Kw::Set),
-            (vec!["hvis"], Kw::If),
-            (vec!["ellers"], Kw::Else),
-            (vec!["mens"], Kw::While),
+            (vec!["let", "sett"], Kw::Set),
+            (vec!["if", "hvis"], Kw::If),
+            (vec!["else", "ellers"], Kw::Else),
+            (vec!["while", "mens"], Kw::While),
             (vec!["for"], Kw::For),
-            (vec!["i"], Kw::In),
+            (vec!["in", "i"], Kw::In),
             // (vec!["hver"], Kw::Each),
             (vec!["fn", "funksjon"], Kw::Function),
-            (vec!["returner"], Kw::Return),
-            (vec!["bryt"], Kw::Break),
-            (vec!["fortsett"], Kw::Continue),
-            (vec!["bruk"], Kw::Use),
-            (vec!["som"], Kw::As),
-            (vec!["feil"], Kw::Fail),
-            (vec!["fang"], Kw::Catch),
+            (vec!["return", "returner"], Kw::Return),
+            (vec!["break", "bryt"], Kw::Break),
+            (vec!["continue", "fortsett"], Kw::Continue),
+            (vec!["use", "bruk"], Kw::Use),
+            (vec!["as", "som"], Kw::As),
+            (vec!["error", "feil"], Kw::Fail),
+            (vec!["catch", "fang"], Kw::Catch),
         ]
     }
 }

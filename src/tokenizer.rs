@@ -133,6 +133,37 @@ impl<'a> Tokenizer<'a> {
                 break;
             }
 
+            // negative numbers
+            if char == '-' {
+                if let Some(&next_char) = self.input.get(self.char_pos + 1) {
+                    if next_char.is_ascii_digit() {
+                        self.next();
+                        let mut var = String::from("-");
+                        
+                        while let Some(&char) = self.current() {
+                            if char.is_ascii_digit() {
+                                var.push(char);
+                                self.next();
+                            } else {
+                                break;
+                            }
+                        }
+                        
+                        match var.parse() {
+                            Ok(num) => token_type = TokenType::Literal(Literal::Number(num)),
+                            Err(_) => {
+                                self.diag.error(
+                                    &format!("Invalid negative number: '{}'", var),
+                                    Some(self.debug_pos.clone()),
+                                );
+                                token_type = TokenType::Literal(Literal::Number(0));
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+
             if char.is_alphanumeric() || char == '_' {
                 let mut var = String::new();
 

@@ -1,0 +1,82 @@
+// sieve of eratosthenes implementation
+funksjon sieve(limit: Integer) -> Array {
+    // create array of all numbers from 2 to limit
+    sett numbers = []
+    sett index = 2
+    mens index <= limit {
+        numbers = numbers + [index]
+        index++
+    }
+    
+    sett primes = []
+    sett current = 0
+    
+    mens current < max(numbers) {
+        // find next unmarked number
+        sett found = falsk
+        for num i numbers {
+            hvis num != -1 && num > current {
+                current = num
+                found = sant
+                bryt
+            }
+        }
+        
+        hvis !found {
+            bryt
+        }
+        
+        // add to primes
+        primes = primes + [current]
+        
+        // mark multiples as eliminated
+        sett mark_index = 0
+        for num i numbers {
+            hvis num != -1 && num % current == 0 && num != current {
+                // can't directly modify array elements, so rebuild
+                sett new_numbers = []
+                sett rebuild_index = 0
+                for rebuild_num i numbers {
+                    hvis rebuild_index == mark_index {
+                        new_numbers = new_numbers + [-1]
+                    } ellers {
+                        new_numbers = new_numbers + [rebuild_num]
+                    }
+                    rebuild_index++
+                }
+                numbers = new_numbers
+            }
+            mark_index++
+        }
+    }
+    
+    returner primes
+}
+
+// helper function to find primes up to n using simple trial division
+funksjon simple_primes(limit: Integer) -> Array {
+    sett primes = []
+    sett candidate = 2
+    
+    mens candidate <= limit {
+        sett is_prime_num = sant
+        
+        for prime i primes {
+            hvis prime * prime > candidate {
+                bryt
+            }
+            hvis candidate % prime == 0 {
+                is_prime_num = falsk
+                bryt
+            }
+        }
+        
+        hvis is_prime_num {
+            primes = primes + [candidate]
+        }
+        
+        candidate++
+    }
+    
+    returner primes
+}

@@ -1,60 +1,218 @@
-// variables
-sett x = 10
-sett name = "Test"
-print("Hello " + name)
+// basic types and variables
+sett name = "Ola"
+sett age = 25
+sett height = 1.75
+sett student = sant
 
-// comparison
-hvis x < 5 {
-    print("x is big")
-}
+print("Name: " + name)
+print("Age: " + age)
+print("Height: " + height)
+print("Is student: " + student)
 
-hvis x > 5 && x < 15 {
-    print("x is between 5 and 15")
-}
+// type annotations
+sett count: Integer = 42
+sett pi: Float = 3.14159
+print("Count: " + count + ", Pi: " + pi)
 
-// arrays
-sett items = [1, 2, 3]
-for item i items {
-    print("Item: " + item)
-}
-
-// function
-funksjon greet(n: String) -> String {
-    returner "Hi " + n
-}
-
-print(greet("World"))
-
-// errors
-funksjon? divide(a: Integer, b: Integer) -> Float {
-    hvis b == 0 {
-        feil "Division by zero"
-    }
-    returner a / b
-}
-
-sett result = divide(10, 2) fang error {
-    print("Error: " + error)
-    returner 0
-}
-print("Result: " + result)
-
-// incrementing
-x++
-print("x after increment: " + x)
+// arrays and indexing
+sett numbers = [1, 2, 3, 4, 5]
+sett names = ["Anna", "Erik", "Kari"]
+print("First number: " + numbers[0])
+print("Last name: " + names[2])
 
 // maps
-sett person = {"name": "Ole", "age": 25}
-print("Name: " + person["name"])
+sett person = {"name": "Berit", "city": "Oslo", "age": 30}
+print("Person's name: " + person["name"])
+print("Lives in: " + person["city"])
 
-// multiple conditions
-hvis name == "Test" || name == "Demo" {
-    print("Valid test name")
+// basic arithmetic
+sett a = 10
+sett b = 3
+print("10 + 3 = " + (a + b))
+print("10 - 3 = " + (a - b))
+print("10 * 3 = " + (a * b))
+print("10 / 3 = " + (a / b))
+print("10 % 3 = " + (a % b))
+
+// comparisons and logic
+hvis age > 18 {
+    print("Adult")
+} ellers {
+    print("Minor")
 }
 
-// while
-sett h = 0
-mens h < 3 {
-    print("Loop: " + h)
-    h++
+hvis student && age < 30 {
+    print("Young student discount available")
 }
+
+hvis name == "Ola" || name == "Anna" {
+    print("Common Norwegian name")
+}
+
+// loops with arrays
+print("--- Iterating numbers ---")
+for num i numbers {
+    print("Number: " + num)
+}
+
+print("--- Iterating names ---")
+for name_item i names {
+    print("Hello " + name_item)
+}
+
+// loops with maps - iterates over keys
+print("--- Person details ---")
+for key i person {
+    print(key + ": " + person[key])
+}
+
+// while loop
+sett counter = 0
+print("--- Counting to 3 ---")
+mens counter < 3 {
+    print("Counter: " + counter)
+    counter++
+}
+
+// string iteration
+print("--- Letters in name ---")
+for letter i "Ola" {
+    print("Letter: " + letter)
+}
+
+// functions
+funksjon greet(person_name: String) -> String {
+    returner "Hei " + person_name + "!"
+}
+
+funksjon add(x: Integer, y: Integer) -> Integer {
+    returner x + y
+}
+
+print(greet("Sofie"))
+print("5 + 7 = " + add(5, 7))
+
+// error handling
+funksjon? safe_divide(x: Float, y: Float) -> Float ? String {
+    hvis y == 0.0 {
+        feil "Cannot divide by zero"
+    }
+    returner x / y
+}
+
+sett result = safe_divide(10.0, 2.0)
+print("10 / 2 = " + result)
+
+// handling errors
+sett bad_result = safe_divide(10.0, 0.0) fang err {
+    print("Error occurred: " + err)
+    -1.0
+}
+print("Division by zero result: " + bad_result)
+
+// compound assignment
+sett score = 100
+score += 50
+print("Score after bonus: " + score)
+score -= 25
+print("Score after penalty: " + score)
+
+// more complex data structures
+sett matrix = [[1, 2], [3, 4]]
+print("Matrix[0][1]: " + matrix[0][1])
+
+sett people = [
+    {"name": "Lars", "age": 28},
+    {"name": "Ingrid", "age": 34}
+]
+print("First person: " + people[0]["name"])
+
+// --- advanced examples ---
+
+// fibonacci sequence
+funksjon fibonacci(n: Integer) -> Integer {
+    hvis n <= 1 {
+        returner n
+    }
+    returner fibonacci(n - 1) + fibonacci(n - 2)
+}
+
+print("--- Fibonacci sequence ---")
+sett fib_count = 0
+mens fib_count < 8 {
+    print("fib(" + fib_count + ") = " + fibonacci(fib_count))
+    fib_count++
+}
+
+// prime number checker
+funksjon is_prime(n: Integer) -> Bool {
+    hvis n < 2 {
+        returner falsk
+    }
+    sett div = 2
+    mens div * div <= n {
+        hvis n % div == 0 {
+            returner falsk
+        }
+        div++
+    }
+    returner sant
+}
+
+print("--- Prime numbers up to 20 ---")
+sett check_num = 2
+mens check_num <= 20 {
+    hvis is_prime(check_num) {
+        print(check_num + " is prime")
+    }
+    check_num++
+}
+
+// string manipulation
+funksjon reverse_string(text: String) -> String {
+    sett result = ""
+    sett length = 0
+    
+    // count length first
+    for char i text {
+        length++
+    }
+    
+    // build reversed string
+    sett pos = length - 1
+    mens pos >= 0 {
+        result = result + text[pos]
+        pos--
+    }
+    
+    returner result
+}
+
+print("--- String manipulation ---")
+sett original = "Norwegian"
+sett reversed = reverse_string(original)
+print("Original: " + original)
+print("Reversed: " + reversed)
+
+// word counter
+funksjon count_words(sentence: String) -> Integer {
+    sett word_count = 0
+    sett in_word = falsk
+    
+    for char i sentence {
+        hvis char != " " && char != "\t" && char != "\n" {
+            hvis !in_word {
+                word_count++
+                in_word = sant
+            }
+        } ellers {
+            in_word = falsk
+        }
+    }
+    
+    returner word_count
+}
+
+sett test_sentence = "This is a test sentence"
+print("Sentence: " + test_sentence)
+print("Word count: " + count_words(test_sentence))

@@ -287,8 +287,7 @@ impl<'a> Parser<'a> {
     }
 
     fn curly_block(&mut self) -> Block {
-        if !self.consume(TokenType::Delim(Delim::LeftCurly)) {
-        }
+        self.consume(TokenType::Delim(Delim::LeftCurly));
         let block = self.block();
         self.consume(TokenType::Delim(Delim::RightCurly));
         block

@@ -5,12 +5,15 @@ Tree-walking interpreted programming language with support for norwegian words.
 ```sh
 git clone https://github.com/sebastos1/no
 cd norse
+nix develop
 cargo build --release
 
 # run a file
-cargo run -- example.no
+cd examples
+cargo run --release -- example.no
 
 # debug mode
+cd examples
 cargo run -- --debug example.no
 ```
 
@@ -21,3 +24,6 @@ There's a VSC extension with syntax highlighting and an LSP. To install it, just
 ```bash
 make ext
 ```
+
+### Examples
+See `examples/`

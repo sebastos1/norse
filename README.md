@@ -8,10 +8,10 @@ cd norse
 cargo build --release
 
 # run a file
-./target/release/norse example.no
+cargo run -- example.no
 
 # debug mode
-./target/release/norse --debug example.no
+cargo run -- --debug example.no
 ```
 
 ### VSC extension

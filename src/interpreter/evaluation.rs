@@ -297,7 +297,7 @@ impl<'a> Interpreter<'a> {
             (Value::Null, Op::Add, Value::String(b)) => { Value::String("null".to_owned() + b) }
             (Value::Array(a), Op::Add, Value::Array(b)) => {
                 let mut result = a.clone();
-                result.extend_from_slice(&b);
+                result.extend_from_slice(b);
                 Value::Array(result)
             }
             _ => {

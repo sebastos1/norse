@@ -1,42 +1,50 @@
-bruk math: sqrt, sin, cos, abs, floor
+bruk math: sin, cos, floor
 
 funksjon rotating_cube() {
     sett frame = 0
-    mens frame < 100 {
-        cursor_home()
+
+    sett vertices = [
+        {"x": -1.0, "y": -1.0, "z": -1.0},
+        {"x": -1.0, "y":  1.0, "z": -1.0},
+        {"x":  1.0, "y":  1.0, "z": -1.0},
+        {"x":  1.0, "y": -1.0, "z": -1.0},
+        {"x":  1.0, "y":  1.0, "z":  1.0},
+        {"x":  1.0, "y": -1.0, "z":  1.0},
+        {"x": -1.0, "y": -1.0, "z":  1.0},
+        {"x": -1.0, "y":  1.0, "z":  1.0}
+    ]
+    
+    sett triangles = [
+        [0, 2, 1], [0, 3, 2],
+        [3, 4, 2], [3, 5, 4],
+        [5, 7, 4], [5, 6, 7],
+        [6, 1, 7], [6, 0, 1],
+        [1, 4, 7], [1, 2, 4],
+        [6, 3, 0], [6, 5, 3]
+    ]
+
+    sett symbols = "▒▒░░▒▒░░▓▓▓▓"
+
+    mens sant {
+        clear()
         
-        sett rx = frame * 0.0025
-        sett ry = frame * 0.0015
-        sett rz = frame * 0.001
-        
-        sett vertices = [
-            {"x": -1.0, "y": -1.0, "z": -1.0},
-            {"x": -1.0, "y":  1.0, "z": -1.0},
-            {"x":  1.0, "y":  1.0, "z": -1.0},
-            {"x":  1.0, "y": -1.0, "z": -1.0},
-            {"x":  1.0, "y":  1.0, "z":  1.0},
-            {"x":  1.0, "y": -1.0, "z":  1.0},
-            {"x": -1.0, "y": -1.0, "z":  1.0},
-            {"x": -1.0, "y":  1.0, "z":  1.0}
-        ]
-        
-        sett triangles = [
-            [0, 2, 1], [0, 3, 2],
-            [3, 4, 2], [3, 5, 4],
-            [5, 7, 4], [5, 6, 7],
-            [6, 1, 7], [6, 0, 1],
-            [1, 4, 7], [1, 2, 4],
-            [6, 3, 0], [6, 5, 3]
-        ]
-        
-        sett symbols = "$$**++--@@=="
+        sett rx = frame * 0.0001
+        sett ry = frame * 0.0005
+        sett rz = frame * 0.00002
+
+        sett cos_rx = cos(rx)
+        sett sin_rx = sin(rx)
+        sett cos_ry = cos(ry)
+        sett sin_ry = sin(ry)
+        sett cos_rz = cos(rz)
+        sett sin_rz = sin(rz)
         
         sett screen = []
         sett screen_y = 0
         mens screen_y < 25 {
             sett row = []
             sett screen_x = 0
-            mens screen_x < 80 {
+            mens screen_x < 60 {
                 row = row + [" "]
                 screen_x++
             }
@@ -45,21 +53,28 @@ funksjon rotating_cube() {
         }
         
         sett triangle_idx = 0
+
+        sett transformed_vertices = []
+
+        // 8 vertices
+        sett v = 0
+        mens v < 8 {
+            sett transformed = transform_vertex(vertices[v], cos_rx, sin_rx, cos_ry, sin_ry, cos_rz, sin_rz)
+            transformed_vertices = transformed_vertices + [transformed]
+            v++
+        }
+
         for triangle i triangles {
-            sett v0 = vertices[triangle[0]]
-            sett v1 = vertices[triangle[1]]
-            sett v2 = vertices[triangle[2]]
-            
-            v0 = transform_vertex(v0, rx, ry, rz)
-            v1 = transform_vertex(v1, rx, ry, rz)
-            v2 = transform_vertex(v2, rx, ry, rz)
+            sett v0 = transformed_vertices[triangle[0]]
+            sett v1 = transformed_vertices[triangle[1]]
+            sett v2 = transformed_vertices[triangle[2]]
             
             hvis is_triangle_visible(v0, v1, v2) {
                 sett p0 = project_vertex(v0)
                 sett p1 = project_vertex(v1)
                 sett p2 = project_vertex(v2)
                 
-                sett symbol_idx = triangle_idx % 11
+                sett symbol_idx = triangle_idx % 12
                 sett symbol = symbols[symbol_idx]
                 
                 screen = draw_triangle_to_screen(screen, p0, p1, p2, symbol)
@@ -77,42 +92,29 @@ funksjon rotating_cube() {
         }
         print(output)
         
-        sleep(0.01)
         frame++
+        sleep(1.0/60.0)
     }
 }
 
-funksjon transform_vertex(vertex: Map, rx: Float, ry: Float, rz: Float) -> Map {
+funksjon transform_vertex(vertex: Map, cos_rx: Float, sin_rx: Float, cos_ry: Float, sin_ry: Float, cos_rz: Float, sin_rz: Float) -> Map {
     sett x = vertex["x"]
     sett y = vertex["y"]
     sett z = vertex["z"]
+
+    sett temp_y = y * cos_rx - z * sin_rx
+    z = y * sin_rx + z * cos_rx
+    y = temp_y
     
-    sett cos_rx = cos(rx)
-    sett sin_rx = sin(rx)
-    sett new_y = y * cos_rx - z * sin_rx
-    sett new_z = y * sin_rx + z * cos_rx
-    y = new_y
-    z = new_z
+    sett temp_x = x * cos_ry + z * sin_ry
+    z = -x * sin_ry + z * cos_ry
+    x = temp_x
+
+    temp_x = x * cos_rz - y * sin_rz
+    y = x * sin_rz + y * cos_rz
+    x = temp_x
     
-    sett cos_ry = cos(ry)
-    sett sin_ry = sin(ry)
-    sett new_x = x * cos_ry + z * sin_ry
-    new_z = -x * sin_ry + z * cos_ry
-    x = new_x
-    z = new_z
-    
-    sett cos_rz = cos(rz)
-    sett sin_rz = sin(rz)
-    new_x = x * cos_rz - y * sin_rz
-    new_y = x * sin_rz + y * cos_rz
-    x = new_x
-    y = new_y
-    
-    z = z + 8.0
-    x = x * 60.0
-    y = y * 20.0
-    
-    returner {"x": x, "y": y, "z": z}
+    returner { "x": x * 80.0, "y": y * 40.0, "z": z + 7.0 }
 }
 
 funksjon is_triangle_visible(v0: Map, v1: Map, v2: Map) -> Bool {
@@ -134,7 +136,7 @@ funksjon is_triangle_visible(v0: Map, v1: Map, v2: Map) -> Bool {
 }
 
 funksjon project_vertex(vertex: Map) -> Map {
-    sett x = vertex["x"] / vertex["z"] + 40.0
+    sett x = vertex["x"] / vertex["z"] + 30.0
     sett y = vertex["y"] / vertex["z"] + 12.0
     returner {"x": floor(x), "y": floor(y)}
 }
@@ -231,60 +233,20 @@ funksjon draw_scan_line(screen: Array, y: Integer, x0: Integer, x1: Integer, sym
         right = x0
     }
 
-    sett new_screen = []
-    sett row_idx = 0
-    for row i screen {
-        hvis row_idx == y {
-            sett new_row = []
-            sett col_idx = 0
-            for pixel i row {
-                hvis col_idx >= left && col_idx <= right && col_idx >= 0 && col_idx < 80 {
-                    new_row = new_row + [symbol]
-                } ellers {
-                    new_row = new_row + [pixel]
-                }
-                col_idx++
-            }
-            new_screen = new_screen + [new_row]
-        } ellers {
-            new_screen = new_screen + [row]
-        }
-        row_idx++
+    sett x = left
+    mens x <= right && x >= 0 && x < 60 {
+        screen = set_pixel(screen, x, y, symbol)
+        x++
     }
 
-    returner new_screen
-}
-
-funksjon max(a: Integer, b: Integer) -> Integer {
-    hvis a > b {
-        returner a
-    }
-    returner b
+    returner screen
 }
 
 funksjon set_pixel(screen: Array, x: Integer, y: Integer, symbol: String) -> Array {
-    hvis x >= 0 && x < 80 && y >= 0 && y < 25 {
-        sett new_screen = []
-        sett row_idx = 0
-        for row i screen {
-            hvis row_idx == y {
-                sett new_row = []
-                sett col_idx = 0
-                for pixel i row {
-                    hvis col_idx == x {
-                        new_row = new_row + [symbol]
-                    } ellers {
-                        new_row = new_row + [pixel]
-                    }
-                    col_idx++
-                }
-                new_screen = new_screen + [new_row]
-            } ellers {
-                new_screen = new_screen + [row]
-            }
-            row_idx++
-        }
-        returner new_screen
+    hvis x >= 0 && x < 60 && y >= 0 && y < 25 {
+        sett row = screen[y]
+        sett new_row = array_set(row, x, symbol)
+        returner array_set(screen, y, new_row)
     }
     returner screen
 }

@@ -59,6 +59,7 @@ fn main() {
     let program = crate::parser::parse(tokens, &mut diagnostics);
     if diagnostics.check_errors(&input).is_err() {
         eprintln!("PARSER: {}", diagnostics.show(&input));
+        std::process::exit(1);
     }
     let mut diagnostics = DiagList::new();
     if debug_mode {

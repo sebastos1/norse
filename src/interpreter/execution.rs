@@ -30,11 +30,7 @@ impl<'a> Interpreter<'a> {
                 ControlFlow::None
             }
 
-            LineType::Declare {
-                name,
-                type_name,
-                value,
-            } => match self.eval_expr(value) {
+            LineType::Declare { name, type_name, value } => match self.eval_expr(value) {
                 EvalResult::Success(val) => {
                     let explicit_type = if let Some(type_name) = type_name {
                         if let Some(expected_type) = Type::from_string(&type_name) {
@@ -79,10 +75,17 @@ impl<'a> Interpreter<'a> {
             LineType::Reassign { name, value } => match self.eval_expr(value) {
                 EvalResult::Success(val) => {
                     if !self.update_variable(&name, val) {
-                        self.diag.error(
-                            &format!("Variable '{}' not declared", name),
-                            Some(line.position),
-                        );
+                        if self.get_variable(&name).is_some() {
+                            self.diag.error(
+                                &format!("Cannot assign to variable '{}': type mismatch", name),
+                                Some(line.position),
+                            );
+                        } else {
+                            self.diag.error(
+                                &format!("Variable '{}' not declared", name),
+                                Some(line.position),
+                            );
+                        }
                     }
                     ControlFlow::None
                 }
@@ -127,11 +130,7 @@ impl<'a> Interpreter<'a> {
                 EvalResult::Failure(err) => ControlFlow::Return(EvalResult::Failure(err)),
             },
 
-            LineType::If {
-                condition,
-                then_block,
-                else_block,
-            } => match self.eval_expr(condition) {
+            LineType::If { condition, then_block, else_block } => match self.eval_expr(condition) {
                 EvalResult::Success(cond) => {
                     if self.is_truthy(cond) {
                         self.execute_block(then_block)
@@ -165,7 +164,7 @@ impl<'a> Interpreter<'a> {
                                 break;
                             }
 
-                            match self.execute_block(body.clone()) {
+                            match self.execute_block_unscoped(body.clone()) {
                                 ControlFlow::Break => break,
                                 ControlFlow::Continue => continue,
                                 ControlFlow::Return(result) => return ControlFlow::Return(result),
@@ -224,15 +223,12 @@ impl<'a> Interpreter<'a> {
         body: Block,
         line_pos: Position,
     ) -> ControlFlow {
-        match iterable_value {
+        self.push_scope();
+        let result = match iterable_value {
             Value::Array(arr) => {
                 for item in arr {
-                    self.push_scope();
                     self.set_variable(var.clone(), item, None);
-
-                    let result = self.execute_block(body.clone());
-                    self.pop_scope();
-
+                    let result = self.execute_block_unscoped(body.clone());
                     match result {
                         ControlFlow::Break => break,
                         ControlFlow::Continue => continue,
@@ -240,15 +236,12 @@ impl<'a> Interpreter<'a> {
                         ControlFlow::None => {}
                     }
                 }
+                ControlFlow::None
             }
             Value::Map(map) => {
                 for (key, _value) in map {
-                    self.push_scope();
                     self.set_variable(var.clone(), Value::String(key), None);
-
-                    let result = self.execute_block(body.clone());
-                    self.pop_scope();
-
+                    let result = self.execute_block_unscoped(body.clone());
                     match result {
                         ControlFlow::Break => break,
                         ControlFlow::Continue => continue,
@@ -256,16 +249,13 @@ impl<'a> Interpreter<'a> {
                         ControlFlow::None => {}
                     }
                 }
+                ControlFlow::None
             }
             Value::String(s) => {
                 let chars: Vec<char> = s.chars().collect();
                 for ch in chars {
-                    self.push_scope();
                     self.set_variable(var.clone(), Value::String(ch.to_string()), None);
-
-                    let result = self.execute_block(body.clone());
-                    self.pop_scope();
-
+                    let result = self.execute_block_unscoped(body.clone());
                     match result {
                         ControlFlow::Break => break,
                         ControlFlow::Continue => continue,
@@ -273,15 +263,19 @@ impl<'a> Interpreter<'a> {
                         ControlFlow::None => {}
                     }
                 }
+                ControlFlow::None
             }
             _ => {
                 self.diag.error(
                     "Can only iterate over arrays, strings, and maps",
                     Some(line_pos),
                 );
+                ControlFlow::None
             }
-        }
-        ControlFlow::None
+        };
+
+        self.pop_scope();
+        result
     }
 
     pub(super) fn execute_block(&mut self, block: Block) -> ControlFlow {
@@ -302,4 +296,17 @@ impl<'a> Interpreter<'a> {
         result
     }
 
+    pub(super) fn execute_block_unscoped(&mut self, block: Block) -> ControlFlow {
+        let mut result = ControlFlow::None;
+        for line in block.lines {
+            match self.execute_line(line) {
+                ControlFlow::None => continue,
+                other => {
+                    result = other;
+                    break;
+                }
+            }
+        }
+        result
+    }
 }

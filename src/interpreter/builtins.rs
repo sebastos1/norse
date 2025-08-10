@@ -1,5 +1,4 @@
 use super::*;
-use std::io::Write;
 
 impl<'a> Interpreter<'a> {
     fn eval_max(&mut self, args: Vec<Expr>) -> EvalResult {
@@ -62,29 +61,26 @@ impl<'a> Interpreter<'a> {
                 EvalResult::success(Value::Null)
             }
 
-            "cursor_home" => {
-                print!("\x1b[H");
-                std::io::stdout().flush().unwrap();
-                EvalResult::success(Value::Null)
-            }
-
-            "print2" => {
-                if args.is_empty() { return EvalResult::success(Value::Null) }
-                self.eval_expr(args[0].clone()).and_then(|val| {
-                    print!("{}", value_to_string(val));
-                    std::io::stdout().flush().unwrap();
-                    EvalResult::success(Value::Null)
-                })
-            }
-
-            "sleep" => {
-                self.eval_expr(args[0].clone()).and_then(|val| {
-                    if let Some(n) = val.as_number() {
-                        std::thread::sleep(std::time::Duration::from_millis((n * 1000.0) as u64));
-                        EvalResult::success(Value::Null)
-                    } else {
-                        EvalResult::failure("sleep expects a number (seconds)", pos)
-                    }
+            // temporary array mutability builtin
+            "array_set" => {
+                let array_result = self.eval_expr(args[0].clone());
+                let index_result = self.eval_expr(args[1].clone());
+                let value_result = self.eval_expr(args[2].clone());
+                
+                array_result.combine_with(index_result, |arr_val, idx_val| {
+                    value_result.and_then(|new_val| {
+                        match (arr_val, idx_val) {
+                            (Value::Array(mut arr), Value::Integer(idx)) => {
+                                if idx < 0 || idx as usize >= arr.len() {
+                                    EvalResult::failure(&format!("Array index {} out of bounds", idx), pos)
+                                } else {
+                                    arr[idx as usize] = new_val;
+                                    EvalResult::success(Value::Array(arr))
+                                }
+                            }
+                            _ => EvalResult::failure("array_set requires array and integer index", pos)
+                        }
+                    })
                 })
             }
 

@@ -185,15 +185,6 @@ impl<'a> Interpreter<'a> {
         }
     }
 
-    fn get_variable(&self, name: &str) -> Option<Variable> {
-        for scope in self.scopes.iter().rev() {
-            if let Some(var) = scope.get(name) {
-                return Some(var.clone());
-            }
-        }
-        None
-    }
-
     fn set_variable(&mut self, name: String, value: Value, explicit_type: Option<Type>) {
         if let Some(current_scope) = self.scopes.last_mut() {
             let var_type = explicit_type.unwrap_or_else(|| value.get_type());
@@ -204,14 +195,31 @@ impl<'a> Interpreter<'a> {
     fn update_variable(&mut self, name: &str, new_value: Value) -> bool {
         for scope in self.scopes.iter_mut().rev() {
             if let Some(var) = scope.get_mut(name) {
-                if !new_value.matches_type(&var.var_type) {
+                let type_compatible = new_value.matches_type(&var.var_type) || 
+                    (matches!(var.var_type, Type::Integer) && matches!(new_value.get_type(), Type::Float));
+                
+                if !type_compatible {
                     return false;
                 }
+                
+                if matches!(var.var_type, Type::Integer) && matches!(new_value.get_type(), Type::Float) {
+                    var.var_type = Type::Float;
+                }
+                
                 var.value = new_value;
                 return true;
             }
         }
         false
+    }
+
+    fn get_variable(&self, name: &str) -> Option<Variable> {
+        for scope in self.scopes.iter().rev() {
+            if let Some(var) = scope.get(name) {
+                return Some(var.clone());
+            }
+        }
+        None
     }
 
     fn run(&mut self, program: Program) {

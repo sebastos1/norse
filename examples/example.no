@@ -1,14 +1,3 @@
-// basic types and variables
-sett name = "Ola"
-sett age = 25
-sett height = 1.75
-sett student = sant
-
-print("Name: " + name)
-print("Age: " + age)
-print("Height: " + height)
-print("Is student: " + student)
-
 // type annotations
 sett count: Integer = 42
 sett pi: Float = 3.14159
@@ -16,14 +5,14 @@ print("Count: " + count + ", Pi: " + pi)
 
 // arrays and indexing
 sett numbers = [1, 2, 3, 4, 5]
-sett names = ["Anna", "Erik", "Kari"]
+sett names = ["Banana", "Apple", "Bacon"]
 print("First number: " + numbers[0])
-print("Last name: " + names[2])
+print("Item: " + names[2])
 
 // maps
-sett person = {"name": "Berit", "city": "Oslo", "age": 30}
-print("Person's name: " + person["name"])
-print("Lives in: " + person["city"])
+sett person = {"name": "Banana", "price": 30}
+print("Item: " + person["name"])
+print("Price: " + person["price"])
 
 // basic arithmetic
 sett a = 10
@@ -34,30 +23,15 @@ print("10 * 3 = " + (a * b))
 print("10 / 3 = " + (a / b))
 print("10 % 3 = " + (a % b))
 
-// comparisons and logic
-hvis age > 18 {
-    print("Adult")
-} ellers {
-    print("Minor")
-}
-
-hvis student && age < 30 {
-    print("Young student discount available")
-}
-
-hvis name == "Ola" || name == "Anna" {
-    print("Common Norwegian name")
-}
-
 // loops with arrays
 print("--- Iterating numbers ---")
 for num i numbers {
     print("Number: " + num)
 }
 
-print("--- Iterating names ---")
+print("--- Iterating items ---")
 for name_item i names {
-    print("Hello " + name_item)
+    print("This is " + name_item)
 }
 
 // loops with maps - iterates over keys
@@ -75,22 +49,11 @@ mens counter < 3 {
 }
 
 // string iteration
-print("--- Letters in name ---")
-for letter i "Ola" {
+sett word = "Hello"
+print("--- Letters in '" + word +  "' ---")
+for letter i word {
     print("Letter: " + letter)
 }
-
-// functions
-funksjon greet(person_name: String) -> String {
-    returner "Hei " + person_name + "!"
-}
-
-funksjon add(x: Integer, y: Integer) -> Integer {
-    returner x + y
-}
-
-print(greet("Sofie"))
-print("5 + 7 = " + add(5, 7))
 
 // error handling
 funksjon? safe_divide(x: Float, y: Float) -> Float ? String {
@@ -122,8 +85,8 @@ sett matrix = [[1, 2], [3, 4]]
 print("Matrix[0][1]: " + matrix[0][1])
 
 sett people = [
-    {"name": "Lars", "age": 28},
-    {"name": "Ingrid", "age": 34}
+    {"name": "John", "age": 28},
+    {"name": "Jane", "age": 34}
 ]
 print("First person: " + people[0]["name"])
 
@@ -138,8 +101,8 @@ funksjon fibonacci(n: Integer) -> Integer {
 }
 
 print("--- Fibonacci sequence ---")
-sett fib_count = 0
-mens fib_count < 8 {
+sett fib_count = 18
+mens fib_count < 23 {
     print("fib(" + fib_count + ") = " + fibonacci(fib_count))
     fib_count++
 }
@@ -165,7 +128,7 @@ funksjon reverse_string(text: String) -> String {
 }
 
 print("--- String manipulation ---")
-sett original = "Norwegian"
+sett original = "This is a string"
 sett reversed = reverse_string(original)
 print("Original: " + original)
 print("Reversed: " + reversed)
@@ -193,12 +156,12 @@ sett test_sentence = "This is a test sentence"
 print("Sentence: " + test_sentence)
 print("Word count: " + count_words(test_sentence))
 
-bruk math: sqrt, sin, cos, abs
+bruk math: sqrt, cos, abs, sin
 
 print(sqrt(82.0))
 
 sett numb = [12.0, 13.0, 3.0, -3.0] 
 
 for nume i numb {
-    print("Sin of " + nume + ": " + cos(nume))
+    print("Cos of " + nume + ": " + abs(cos(nume)))
 }

@@ -6,7 +6,7 @@
   "publisher": "sebastos1",
   "repository": "https://github.com/sebastos1/no",
   "engines": {
-    "vscode": "^1.100.0"
+    "vscode": "^1.99.0"
   },
   "categories": [
     "Programming Languages"
@@ -71,7 +71,7 @@
   "license": "ISC",
   "devDependencies": {
     "@types/node": "^22.15.24",
-    "@types/vscode": "^1.100.0",
+    "@types/vscode": "^1.99.0",
     "@vscode/vsce": "^3.4.2",
     "ts-loader": "^9.5.2",
     "typescript": "^5.8.3",

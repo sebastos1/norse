@@ -1,9 +1,8 @@
 # norse
-
 Tree-walking interpreted programming language with support for norwegian words.
 
 ```sh
-git clone https://github.com/sebastos1/no
+git clone https://gitlab.com/sjallabong/norse
 cd norse
 nix develop
 cargo build --release

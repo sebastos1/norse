@@ -2,7 +2,7 @@
 Tree-walking interpreted programming language with support for norwegian words.
 
 ```sh
-git clone https://gitlab.com/sjallabong/norse
+git clone https://gitlab.com/sebastos1/norse
 cd norse
 nix develop
 cargo build --release
